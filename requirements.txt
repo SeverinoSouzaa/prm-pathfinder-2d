@@ -1,0 +1,6 @@
+# Dependencias estritamente em conformidade com a Secao 21 do TP II (AED II):
+# - Grafos, Lista de Adjacencia, PRM, BFS, DFS e Dijkstra sao 100% autorais em Python puro (stdlib).
+# - matplotlib: utilizado exclusivamente para visualizacao grafica.
+# - pytest: utilizado exclusivamente para testes automatizados em tests/.
+matplotlib>=3.9
+pytest>=8.0

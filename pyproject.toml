@@ -1,0 +1,22 @@
+[project]
+name = "prm-pathfinder-2d"
+version = "0.1.0"
+description = "Planejamento de caminhos 2D com Grafos, PRM simplificado, BFS, DFS e Dijkstra — AED II (UFAM/ICET)"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "Severino Souza" },
+]
+dependencies = [
+    "matplotlib>=3.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v"
