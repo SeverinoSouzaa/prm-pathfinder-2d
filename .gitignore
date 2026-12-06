@@ -1,0 +1,37 @@
+# Ambiente virtual e caches Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Pasta local de literatura, plano da disciplina, repositorios de referencia e notas de estudo
+# (nao versionada no GitHub para manter o repositorio leve, autoral e sem PDFs de terceiros)
+docs/
+
+# Arquivos temporarios de compilacao LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+
+# Arquivos de sistema e editores
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
