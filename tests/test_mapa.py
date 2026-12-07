@@ -70,6 +70,20 @@ class TestColisaoESegmento:
         mapa = Mapa(obstaculos=[obs])
         assert mapa.segmento_livre((5.0, 50.0), (95.0, 50.0), passo=0.5) is False
 
+    def test_verificacao_exata_bloqueia_corte_de_quina_menor_que_passo(self) -> None:
+        """Garante que uma linha diagonal beliscando uma quina (< 0.5) e detectada."""
+        obs = Obstaculo(x=10.0, y=10.0, largura=10.0, altura=10.0)
+        mapa = Mapa(obstaculos=[obs])
+
+        # Reta diagonal passando por (10.05, 10.05) -> corta a quina (10, 10) em ~0.14 unidade
+        ponto_a = (9.0, 11.1)
+        ponto_b = (11.1, 9.0)
+        assert obs.intercepta_segmento(ponto_a, ponto_b) is True
+        assert mapa.segmento_livre(ponto_a, ponto_b, passo=0.5, verificacao_exata=True) is False
+
+        # Reta paralela passando claramente fora da quina continua livre
+        assert mapa.segmento_livre((9.0, 10.5), (10.5, 9.0), passo=0.5, verificacao_exata=True) is True
+
     def test_segmento_extremidades_e_degenerado(self) -> None:
         obs = Obstaculo(x=40.0, y=40.0, largura=10.0, altura=10.0)
         mapa = Mapa(obstaculos=[obs])

@@ -61,6 +61,44 @@ class Obstaculo:
         px, py = ponto
         return self.x <= px <= self.x_max and self.y <= py <= self.y_max
 
+    def intercepta_segmento(self, ponto_a: Ponto, ponto_b: Ponto) -> bool:
+        """Verifica analiticamente se o segmento P(alpha) = A + alpha*(B - A) corta o retangulo.
+
+        Resolve exatamente a existencia de algum alpha em [0, 1] contido na
+        regiao [x, x_max] x [y, y_max] (metodo parametrico de Liang-Barsky / Slab),
+        eliminando erros de discretizacao em quinas estreitas (corner clipping).
+        """
+        x1, y1 = ponto_a
+        dx = ponto_b[0] - x1
+        dy = ponto_b[1] - y1
+
+        alpha_min = 0.0
+        alpha_max = 1.0
+
+        for p, q in (
+            (-dx, x1 - self.x),
+            (dx, self.x_max - x1),
+            (-dy, y1 - self.y),
+            (dy, self.y_max - y1),
+        ):
+            if p == 0.0:
+                if q < 0.0:
+                    return False
+            else:
+                t = q / p
+                if p < 0.0:
+                    if t > alpha_max:
+                        return False
+                    if t > alpha_min:
+                        alpha_min = t
+                else:
+                    if t < alpha_min:
+                        return False
+                    if t < alpha_max:
+                        alpha_max = t
+
+        return alpha_min <= alpha_max
+
     def para_dict(self) -> dict[str, float]:
         """Converte o obstaculo para dicionario serializavel."""
         return {
@@ -113,21 +151,25 @@ class Mapa:
         ponto_a: Ponto,
         ponto_b: Ponto,
         passo: float = 0.5,
+        verificacao_exata: bool = True,
     ) -> bool:
         """Verifica se o segmento reto entre A e B esta livre de colisoes.
 
-        Utiliza a parametrizacao linear:
+        Utiliza a parametrizacao linear da Secao 9 do TP II:
             P(alpha) = A + alpha * (B - A),  0 <= alpha <= 1
 
-        O numero de passos intermediarios e ajustado proporcionalmente ao
-        comprimento euclidiano do segmento para impedir que o verificador
-        'salte' por cima de obstaculos estreitos.
+        Alem da amostragem discreta com passo adaptativo (impedindo saltar
+        obstaculos), quando verificacao_exata=True (padrao), confirma tambem
+        por intersecao parametrica exata (Liang-Barsky) que o segmento nao
+        belisca nenhuma quina de obstaculo em distancias menores que o passo.
 
         Args:
             ponto_a: Extremidade inicial A = (x1, y1).
             ponto_b: Extremidade final B = (x2, y2).
             passo: Distancia maxima entre amostras consecutivas ao longo
                 do segmento (padrao 0.5, 16x menor que o menor obstaculo = 8).
+            verificacao_exata: Se True, aplica reforco analitico exato contra
+                cortes de quina (corner clipping).
 
         Returns:
             True se nenhum ponto do segmento colidir com obstaculos ou sair
@@ -153,6 +195,10 @@ class Mapa:
             alpha = i / num_passos
             ponto_intermediario = (x1 + alpha * dx, y1 + alpha * dy)
             if not self.ponto_livre(ponto_intermediario):
+                return False
+
+        if verificacao_exata:
+            if any(obs.intercepta_segmento(ponto_a, ponto_b) for obs in self.obstaculos):
                 return False
 
         return True
