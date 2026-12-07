@@ -9,8 +9,10 @@ from mapa import Mapa, Obstaculo, gerar_mapa
 from prm import (
     ID_INICIO,
     ID_OBJETIVO,
+    OFFSET_SUBSEED_PRM,
     amostrar_pontos_livres,
     construir_prm,
+    derivar_seed_prm,
     encontrar_k_vizinhos_mais_proximos,
 )
 
@@ -54,8 +56,11 @@ class TestAmostragemEKVizinhos:
 class TestConstruirPRM:
     def test_construcao_padrao_n100_k5_seed101(self) -> None:
         mapa = gerar_mapa(seed=101)
-        res = construir_prm(mapa, num_amostras=100, k=5, seed=101)
+        res = construir_prm(mapa, num_amostras=100, k=5)
         g = res.grafo
+
+        # Sub-seed derivada deterministicamente de mapa.seed (101 -> 1101)
+        assert res.seed == derivar_seed_prm(101) == 101 + OFFSET_SUBSEED_PRM
 
         # Contagem exata: |V| = N + 2
         assert g.num_vertices == 102
@@ -72,12 +77,13 @@ class TestConstruirPRM:
         for vid in g.vertices():
             assert mapa.ponto_livre(g.coordenada(vid)) is True
 
-        # Todas as arestas sao livres de colisao e tem peso euclidiano exato
+        # Todas as arestas sao rigorosamente livres (incluindo zero corte de quina!)
         assert g.num_arestas > 0
         for u, v, peso in g.arestas():
             coord_u = g.coordenada(u)
             coord_v = g.coordenada(v)
-            assert mapa.segmento_livre(coord_u, coord_v) is True
+            assert mapa.segmento_livre(coord_u, coord_v, verificacao_exata=True) is True
+            assert all(not obs.intercepta_segmento(coord_u, coord_v) for obs in mapa.obstaculos)
             assert math.isclose(peso, distancia_euclidiana(coord_u, coord_v))
 
     def test_reprodutibilidade_e_isolamento_rng(self) -> None:

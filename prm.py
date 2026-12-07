@@ -26,6 +26,19 @@ from mapa import Mapa
 
 ID_INICIO = 0
 ID_OBJETIVO = 1
+OFFSET_SUBSEED_PRM = 1000
+
+
+def derivar_seed_prm(seed_mapa: int | None) -> int:
+    """Deriva uma sub-seed deterministica para o PRM independente da seed do mapa.
+
+    Garante que o usuario informe apenas uma seed mestre (ex.: 101) para
+    reproduzir 100% do experimento, mantendo o fluxo pseudoaleatorio da
+    amostragem de pontos (1101) estatisticamente desacoplado do fluxo que
+    gerou os obstaculos (101).
+    """
+    base = 101 if seed_mapa is None else seed_mapa
+    return base + OFFSET_SUBSEED_PRM
 
 
 @dataclass
@@ -188,7 +201,7 @@ def construir_prm(
     mapa: Mapa,
     num_amostras: int = 100,
     k: int = 5,
-    seed: int = 101,
+    seed: int | None = None,
     passo_colisao: float = 0.5,
 ) -> ResultadoPRM:
     """Constroi o grafo do Probabilistic Roadmap (PRM) simplificado sobre o mapa.
@@ -199,14 +212,17 @@ def construir_prm(
         2. Para cada vertice, identifica seus k vizinhos mais proximos via
            distancia euclidiana.
         3. Para cada par unico candidato, testa colisao do segmento reto em mapa.py
-           (P(alpha) = A + alpha*(B - A)). Se livre, adiciona aresta nao direcionada
-           com peso igual a distancia euclidiana no grafo.
+           (P(alpha) = A + alpha*(B - A) + reforco exato contra corte de quina).
+           Se livre, adiciona aresta nao direcionada com peso igual a distancia
+           euclidiana no grafo.
 
     Args:
         mapa: Ambiente 2D validado com inicio S, objetivo G e obstaculos.
         num_amostras: Quantidade N de amostras aleatorias livres (padrao 100).
         k: Numero de vizinhos mais proximos por vertice (padrao 5).
-        seed: Semente para reproducao da amostragem do PRM (padrao 101).
+        seed: Semente para reproducao da amostragem do PRM. Se None (padrao),
+            deriva deterministicamente de mapa.seed (mapa.seed + 1000) para
+            evitar correlacao com a sequencia que gerou os obstaculos.
         passo_colisao: Passo maximo ao longo do segmento na checagem de colisao.
 
     Returns:
@@ -225,7 +241,8 @@ def construir_prm(
 
     inicio_tempo = time.perf_counter()
 
-    rng = random.Random(seed)
+    seed_efetiva = derivar_seed_prm(mapa.seed) if seed is None else seed
+    rng = random.Random(seed_efetiva)
     grafo = Grafo()
 
     # Passo 1: inserir S, G e N amostras livres (|V| = N + 2)
@@ -274,7 +291,7 @@ def construir_prm(
         id_objetivo=ID_OBJETIVO,
         num_amostras=num_amostras,
         k=k,
-        seed=seed,
+        seed=seed_efetiva,
         amostras_rejeitadas=amostras_rejeitadas,
         conexoes_testadas=conexoes_testadas,
         conexoes_bloqueadas=conexoes_bloqueadas,
