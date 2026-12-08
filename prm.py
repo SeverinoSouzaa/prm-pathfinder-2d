@@ -32,12 +32,12 @@ OFFSET_SUBSEED_PRM = 1000
 def derivar_seed_prm(seed_mapa: int | None) -> int:
     """Deriva uma sub-seed deterministica para o PRM independente da seed do mapa.
 
-    Garante que o usuario informe apenas uma seed mestre (ex.: 101) para
+    Garante que o usuario informe apenas uma seed mestre (ex.: 102) para
     reproduzir 100% do experimento, mantendo o fluxo pseudoaleatorio da
-    amostragem de pontos (1101) estatisticamente desacoplado do fluxo que
-    gerou os obstaculos (101).
+    amostragem de pontos (1102) estatisticamente desacoplado do fluxo que
+    gerou os obstaculos (102).
     """
-    base = 101 if seed_mapa is None else seed_mapa
+    base = 102 if seed_mapa is None else seed_mapa
     return base + OFFSET_SUBSEED_PRM
 
 

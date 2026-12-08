@@ -123,10 +123,10 @@ class TestValidacaoGrade:
 
 
 class TestGerarMapa:
-    def test_geracao_padrao_seed_101(self) -> None:
-        mapa = gerar_mapa(seed=101)
+    def test_geracao_padrao_seed_102(self) -> None:
+        mapa = gerar_mapa()
 
-        assert mapa.seed == 101
+        assert mapa.seed == 102
         assert mapa.largura == 100.0
         assert mapa.altura == 100.0
         assert mapa.inicio == (5.0, 5.0)

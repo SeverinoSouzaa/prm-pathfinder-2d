@@ -54,13 +54,14 @@ class TestAmostragemEKVizinhos:
 
 
 class TestConstruirPRM:
-    def test_construcao_padrao_n100_k5_seed101(self) -> None:
-        mapa = gerar_mapa(seed=101)
+    def test_construcao_padrao_n100_k5_seed102(self) -> None:
+        mapa = gerar_mapa()
         res = construir_prm(mapa, num_amostras=100, k=5)
         g = res.grafo
 
-        # Sub-seed derivada deterministicamente de mapa.seed (101 -> 1101)
-        assert res.seed == derivar_seed_prm(101) == 101 + OFFSET_SUBSEED_PRM
+        # Sub-seed derivada deterministicamente de mapa.seed (102 -> 1102)
+        assert mapa.seed == 102
+        assert res.seed == derivar_seed_prm(102) == 102 + OFFSET_SUBSEED_PRM
 
         # Contagem exata: |V| = N + 2
         assert g.num_vertices == 102

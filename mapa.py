@@ -302,7 +302,7 @@ class Mapa:
 
 
 def gerar_mapa(
-    seed: int = 101,
+    seed: int = 102,
     largura: float = 100.0,
     altura: float = 100.0,
     inicio: Ponto = (5.0, 5.0),
@@ -324,7 +324,7 @@ def gerar_mapa(
     a sequencia deterministica ate obter o primeiro mapa valido.
 
     Args:
-        seed: Semente de reproducao dos obstaculos (padrao 101).
+        seed: Semente de reproducao dos obstaculos (padrao 102).
         largura: Largura do ambiente 2D (padrao 100.0).
         altura: Altura do ambiente 2D (padrao 100.0).
         inicio: Coordenada inicial S (padrao (5.0, 5.0)).
