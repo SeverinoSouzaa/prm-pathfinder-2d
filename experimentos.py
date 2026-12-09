@@ -34,7 +34,9 @@ from visualizacao import (
     plotar_comparativo_buscas,
     plotar_escalabilidade_n,
     plotar_mapa,
+    plotar_mosaico_buscas_n,
     plotar_mosaico_mapas,
+    plotar_mosaico_prm_n,
     plotar_prm,
     plotar_sensibilidade_k,
 )
@@ -515,6 +517,39 @@ def executar_todos_experimentos(
         dir_fig_exp / "05_curva_sensibilidade_k_5mapas.png",
         titulo_extra=f"Média ± DP em 5 Mapas (seeds {SEEDS_MULTIMAPA[0]}–{SEEDS_MULTIMAPA[-1]}, N={N_PADRAO})",
         dpi=dpi,
+    )
+
+    # 5. Mosaicos 4x5 completos (4 valores de N x 5 mapas, k=5 fixo)
+    grade_prms = []
+    grade_buscas = []
+    for n_val in VALORES_N:
+        linha_prms = []
+        linha_buscas = []
+        for mapa in mapas_suite:
+            prm_nm = construir_prm(mapa, num_amostras=n_val, k=K_PADRAO)
+            res_nm = executar_todas_buscas(prm_nm.grafo, ID_INICIO, ID_OBJETIVO)
+            comps_nm = contar_componentes_conexos(prm_nm.grafo)
+            linha_prms.append((prm_nm, res_nm["BFS"].encontrou_caminho, comps_nm))
+            linha_buscas.append((prm_nm, res_nm))
+        grade_prms.append(linha_prms)
+        grade_buscas.append(linha_buscas)
+
+    dpi_mosaico = min(dpi, 200)
+    plotar_mosaico_prm_n(
+        mapas=mapas_suite,
+        valores_n=VALORES_N,
+        grade_prms=grade_prms,
+        k=K_PADRAO,
+        caminho_arquivo=dir_fig_exp / "06_mosaico_prm_N_5mapas.png",
+        dpi=dpi_mosaico,
+    )
+    plotar_mosaico_buscas_n(
+        mapas=mapas_suite,
+        valores_n=VALORES_N,
+        grade_buscas=grade_buscas,
+        k=K_PADRAO,
+        caminho_arquivo=dir_fig_exp / "07_mosaico_buscas_N_5mapas.png",
+        dpi=dpi_mosaico,
     )
 
     return consolidado
