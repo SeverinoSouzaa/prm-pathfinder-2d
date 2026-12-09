@@ -802,3 +802,263 @@ def plotar_sensibilidade_k(
     )
     fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.91))
     return _salvar_ou_mostrar(fig, caminho_arquivo, mostrar, dpi)
+
+
+def plotar_mosaico_prm_n(
+    mapas: Sequence[Mapa],
+    valores_n: Sequence[int],
+    grade_prms: Sequence[Sequence[tuple[ResultadoPRM, bool, int]]],
+    k: int,
+    caminho_arquivo: str | Path | None = None,
+    mostrar: bool = False,
+    dpi: int = 200,
+) -> Path | None:
+    """Gera matriz N x M (ex.: 4x5) da construcao do PRM variando N sobre multiplos mapas.
+
+    Args:
+        mapas: Lista de mapas (colunas da matriz, ex.: seeds 101..105).
+        valores_n: Valores de N (linhas da matriz, ex.: 50, 100, 200, 500).
+        grade_prms: Matriz [linha_n][col_mapa] contendo tuplas
+            (resultado_prm, encontrou_caminho, num_componentes).
+        k: Valor fixo do parametro k usado em toda a matriz.
+    """
+    if not mapas or not valores_n:
+        raise ValueError("Mapas e valores_n nao podem estar vazios.")
+
+    n_linhas = len(valores_n)
+    n_cols = len(mapas)
+    fig, axes = plt.subplots(
+        n_linhas,
+        n_cols,
+        figsize=(4.0 * n_cols, 4.15 * n_linhas + 1.1),
+        dpi=dpi,
+    )
+    if n_linhas == 1 and n_cols == 1:
+        axes = [[axes]]
+    elif n_linhas == 1:
+        axes = [axes]
+    elif n_cols == 1:
+        axes = [[ax] for ax in axes]
+
+    for lin, n_val in enumerate(valores_n):
+        for col, mapa in enumerate(mapas):
+            ax = axes[lin][col]
+            prm, achou, comps = grade_prms[lin][col]
+            g = prm.grafo
+
+            _desenhar_base_mapa(ax, mapa, mostrar_ids_obstaculos=False)
+            _desenhar_roadmap(
+                ax,
+                g,
+                prm.id_inicio,
+                prm.id_objetivo,
+                cor_arestas="#3B82F6",
+                alpha_arestas=0.38,
+                largura_arestas=0.55 if n_val <= 200 else 0.35,
+                desenhar_vertices=True,
+                rotulo_vertices="Amostras livres (PRM)",
+            )
+            # Reduz tamanho dos pontos em N grandes para nao saturar a celula
+            for collection in ax.collections:
+                if collection.get_label() == "Amostras livres (PRM)":
+                    collection.set_sizes([8 if n_val <= 100 else (5 if n_val == 200 else 2.5)])
+
+            _desenhar_marcadores_sg(ax, mapa, incluir_coordenadas_legenda=False)
+
+            if not achou:
+                ax.text(
+                    50.0,
+                    50.0,
+                    "SEM CAMINHO",
+                    ha="center",
+                    va="center",
+                    fontsize=9.5,
+                    fontweight="bold",
+                    color="#B91C1C",
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="#FEE2E2", edgecolor="#DC2626", alpha=0.92),
+                    zorder=ZORDER["rotulos_caminho"],
+                )
+
+            cabecalho = f"seed={mapa.seed} | " if lin == 0 else ""
+            status = "OK" if achou else "FALHA"
+            cor_titulo = "#0F172A" if achou else "#B91C1C"
+            ax.set_title(
+                f"{cabecalho}|E|={g.num_arestas} | d̄={g.grau_medio():.1f} | c={comps} ({status})",
+                fontsize=8.6,
+                fontweight="bold",
+                color=cor_titulo,
+                pad=5,
+            )
+
+            ax.tick_params(labelsize=7.5)
+            if lin == n_linhas - 1:
+                ax.set_xlabel("X", fontsize=8.5)
+            else:
+                ax.set_xlabel("")
+            if col == 0:
+                ax.set_ylabel(f"N = {n_val}\nY", fontsize=9.2, fontweight="bold")
+            else:
+                ax.set_ylabel("")
+
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(
+        handles,
+        labels,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.008),
+        ncol=3,
+        frameon=True,
+        facecolor="white",
+        fontsize=9.5,
+    )
+    fig.suptitle(
+        f"Mosaico PRM ({n_linhas}×{n_cols}): Evolução do Roadmap Variando N nos {n_cols} Mapas (k = {k} fixo)",
+        fontsize=14,
+        fontweight="bold",
+        y=0.992,
+    )
+    fig.tight_layout(rect=(0.0, 0.035, 1.0, 0.965))
+    return _salvar_ou_mostrar(fig, caminho_arquivo, mostrar, dpi)
+
+
+def plotar_mosaico_buscas_n(
+    mapas: Sequence[Mapa],
+    valores_n: Sequence[int],
+    grade_buscas: Sequence[Sequence[tuple[ResultadoPRM, Mapping[str, ResultadoBusca]]]],
+    k: int,
+    caminho_arquivo: str | Path | None = None,
+    mostrar: bool = False,
+    dpi: int = 200,
+) -> Path | None:
+    """Gera matriz N x M (ex.: 4x5) comparando BFS x DFS x Dijkstra em cada mapa e valor de N.
+
+    Sobrepoe as 3 rotas com hierarquia visual (DFS laranja fino, BFS azul largo
+    semitransparente, Dijkstra verde nitido por cima) permitindo ver simultaneamente
+    onde os caminhos divergem e onde coincidem.
+    """
+    if not mapas or not valores_n:
+        raise ValueError("Mapas e valores_n nao podem estar vazios.")
+
+    n_linhas = len(valores_n)
+    n_cols = len(mapas)
+    fig, axes = plt.subplots(
+        n_linhas,
+        n_cols,
+        figsize=(4.0 * n_cols, 4.15 * n_linhas + 1.1),
+        dpi=dpi,
+    )
+    if n_linhas == 1 and n_cols == 1:
+        axes = [[axes]]
+    elif n_linhas == 1:
+        axes = [axes]
+    elif n_cols == 1:
+        axes = [[ax] for ax in axes]
+
+    estilos_cam = (
+        ("DFS", CORES_ALGORITMOS["DFS"], 1.35, 0.78, ZORDER["caminho"]),
+        ("BFS", CORES_ALGORITMOS["BFS"], 2.85, 0.62, ZORDER["caminho"] + 1),
+        ("Dijkstra", CORES_ALGORITMOS["Dijkstra"], 1.75, 0.96, ZORDER["caminho"] + 2),
+    )
+
+    for lin, n_val in enumerate(valores_n):
+        for col, mapa in enumerate(mapas):
+            ax = axes[lin][col]
+            prm, resultados = grade_buscas[lin][col]
+            g = prm.grafo
+
+            _desenhar_base_mapa(ax, mapa, mostrar_ids_obstaculos=False)
+            _desenhar_roadmap(
+                ax,
+                g,
+                prm.id_inicio,
+                prm.id_objetivo,
+                cor_arestas="#CBD5E1",
+                alpha_arestas=0.45 if n_val <= 200 else 0.25,
+                largura_arestas=0.45 if n_val <= 200 else 0.28,
+                desenhar_vertices=False,
+            )
+
+            bfs = resultados["BFS"]
+            dfs = resultados["DFS"]
+            dijk = resultados["Dijkstra"]
+            achou = bfs.encontrou_caminho
+
+            if achou:
+                for nome, cor, lw, alpha, zord in estilos_cam:
+                    res = resultados[nome]
+                    if res.encontrou_caminho and res.caminho:
+                        coords = [g.coordenada(v) for v in res.caminho]
+                        ax.plot(
+                            [c[0] for c in coords],
+                            [c[1] for c in coords],
+                            color=cor,
+                            linewidth=lw,
+                            alpha=alpha,
+                            zorder=zord,
+                            label=f"Caminho {nome}",
+                        )
+            else:
+                ax.text(
+                    50.0,
+                    50.0,
+                    "SEM CAMINHO",
+                    ha="center",
+                    va="center",
+                    fontsize=9.5,
+                    fontweight="bold",
+                    color="#B91C1C",
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="#FEE2E2", edgecolor="#DC2626", alpha=0.92),
+                    zorder=ZORDER["rotulos_caminho"],
+                )
+
+            _desenhar_marcadores_sg(ax, mapa, incluir_coordenadas_legenda=False)
+
+            cabecalho = f"seed={mapa.seed} | " if lin == 0 else ""
+            if achou:
+                sub = (
+                    f"{cabecalho}B:{bfs.distancia_total:.0f} | "
+                    f"D:{dfs.distancia_total:.0f} | Dj:{dijk.distancia_total:.0f}"
+                )
+                cor_titulo = "#0F172A"
+            else:
+                sub = f"{cabecalho}Desconexo (S ↛ G)"
+                cor_titulo = "#B91C1C"
+
+            ax.set_title(sub, fontsize=8.5, fontweight="bold", color=cor_titulo, pad=5)
+            ax.tick_params(labelsize=7.5)
+            if lin == n_linhas - 1:
+                ax.set_xlabel("X", fontsize=8.5)
+            else:
+                ax.set_xlabel("")
+            if col == 0:
+                ax.set_ylabel(f"N = {n_val}\nY", fontsize=9.2, fontweight="bold")
+            else:
+                ax.set_ylabel("")
+
+    # Legenda unificada garantida mesmo se a celula (0,0) falhou (como seed=101, N=50)
+    from matplotlib.lines import Line2D
+
+    handles_legenda = [
+        Line2D([0], [0], color=CORES_ALGORITMOS["BFS"], lw=2.8, alpha=0.75, label="Caminho BFS"),
+        Line2D([0], [0], color=CORES_ALGORITMOS["DFS"], lw=1.6, alpha=0.85, label="Caminho DFS"),
+        Line2D([0], [0], color=CORES_ALGORITMOS["Dijkstra"], lw=2.0, label="Caminho Dijkstra"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor="#15803D", markersize=9, label="Início S"),
+        Line2D([0], [0], marker="*", color="w", markerfacecolor="#DC2626", markersize=12, label="Objetivo G"),
+    ]
+    fig.legend(
+        handles=handles_legenda,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.008),
+        ncol=5,
+        frameon=True,
+        facecolor="white",
+        fontsize=9.5,
+    )
+    fig.suptitle(
+        f"Mosaico Comparativo de Buscas ({n_linhas}×{n_cols}): BFS × DFS × Dijkstra Variando N nos {n_cols} Mapas (k = {k} fixo)",
+        fontsize=13.8,
+        fontweight="bold",
+        y=0.992,
+    )
+    fig.tight_layout(rect=(0.0, 0.035, 1.0, 0.965))
+    return _salvar_ou_mostrar(fig, caminho_arquivo, mostrar, dpi)
