@@ -1,0 +1,5 @@
+seed_mapa,seed_prm,tentativas_mapa,N,k,vertices,arestas,grau_medio,densidade,componentes,amostras_rejeitadas,taxa_colisao_pct,tempo_construcao_ms,encontrou_caminho,visitados_bfs,vertices_cam_bfs,arestas_cam_bfs,dist_bfs,tempo_bfs_ms,visitados_dfs,vertices_cam_dfs,arestas_cam_dfs,dist_dfs,tempo_dfs_ms,visitados_dijkstra,vertices_cam_dijkstra,arestas_cam_dijkstra,dist_dijkstra,tempo_dijkstra_ms
+102,1102,1,50,5,52,147,5.6538,0.11086,1,11,7.55,10.9459,True,32,10,9,162.3596,0.0359,21,21,20,269.0566,0.0315,33,10,9,160.874,0.0512
+102,1102,1,100,5,102,298,5.8431,0.057853,1,18,3.87,19.7133,True,100,15,14,215.2761,0.0773,39,30,29,273.8986,0.0695,102,16,15,180.7464,0.1342
+102,1102,1,200,5,202,604,5.9802,0.029752,1,29,1.15,44.257,True,201,22,21,185.5464,0.143,171,60,59,358.7427,0.1949,202,23,22,168.6947,0.2746
+102,1102,1,500,5,502,1520,6.0558,0.012087,2,82,0.91,189.682,True,493,32,31,154.04,0.4097,126,114,113,398.2149,0.2113,487,34,33,152.0541,0.6972
