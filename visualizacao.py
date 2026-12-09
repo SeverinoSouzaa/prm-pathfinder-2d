@@ -804,241 +804,167 @@ def plotar_sensibilidade_k(
     return _salvar_ou_mostrar(fig, caminho_arquivo, mostrar, dpi)
 
 
-def plotar_mosaico_prm_n(
-    mapas: Sequence[Mapa],
+def plotar_painel_prm_e_buscas_mapa(
+    mapa: Mapa,
     valores_n: Sequence[int],
-    grade_prms: Sequence[Sequence[tuple[ResultadoPRM, bool, int]]],
+    resultados_por_n: Sequence[tuple[ResultadoPRM, Mapping[str, ResultadoBusca], int]],
     k: int,
     caminho_arquivo: str | Path | None = None,
     mostrar: bool = False,
-    dpi: int = 200,
+    dpi: int = 220,
 ) -> Path | None:
-    """Gera matriz N x M (ex.: 4x5) da construcao do PRM variando N sobre multiplos mapas.
+    """Gera painel 2 x len(N) dedicado a um unico mapa variando N (k fixo).
+
+    Layout:
+        - Linha superior: construcao do PRM (vertices e arestas) para cada N.
+        - Linha inferior: comparativo das 3 buscas (BFS x DFS x Dijkstra)
+          sobre o respectivo PRM de cada N.
 
     Args:
-        mapas: Lista de mapas (colunas da matriz, ex.: seeds 101..105).
-        valores_n: Valores de N (linhas da matriz, ex.: 50, 100, 200, 500).
-        grade_prms: Matriz [linha_n][col_mapa] contendo tuplas
-            (resultado_prm, encontrou_caminho, num_componentes).
-        k: Valor fixo do parametro k usado em toda a matriz.
+        mapa: Mapa 2D avaliado (ex.: seed=101, 102, ..., 105).
+        valores_n: Sequencia de valores de N (ex.: (50, 100, 200, 500)).
+        resultados_por_n: Lista de tuplas (resultado_prm, dict_buscas, num_componentes)
+            alinhada a valores_n.
+        k: Valor fixo do parametro k.
     """
-    if not mapas or not valores_n:
-        raise ValueError("Mapas e valores_n nao podem estar vazios.")
+    if not valores_n or len(valores_n) != len(resultados_por_n):
+        raise ValueError("valores_n e resultados_por_n devem ser nao vazios e de mesmo tamanho.")
 
-    n_linhas = len(valores_n)
-    n_cols = len(mapas)
-    fig, axes = plt.subplots(
-        n_linhas,
-        n_cols,
-        figsize=(4.0 * n_cols, 4.15 * n_linhas + 1.1),
-        dpi=dpi,
-    )
-    if n_linhas == 1 and n_cols == 1:
-        axes = [[axes]]
-    elif n_linhas == 1:
-        axes = [axes]
-    elif n_cols == 1:
-        axes = [[ax] for ax in axes]
-
-    for lin, n_val in enumerate(valores_n):
-        for col, mapa in enumerate(mapas):
-            ax = axes[lin][col]
-            prm, achou, comps = grade_prms[lin][col]
-            g = prm.grafo
-
-            _desenhar_base_mapa(ax, mapa, mostrar_ids_obstaculos=False)
-            _desenhar_roadmap(
-                ax,
-                g,
-                prm.id_inicio,
-                prm.id_objetivo,
-                cor_arestas="#3B82F6",
-                alpha_arestas=0.38,
-                largura_arestas=0.55 if n_val <= 200 else 0.35,
-                desenhar_vertices=True,
-                rotulo_vertices="Amostras livres (PRM)",
-            )
-            # Reduz tamanho dos pontos em N grandes para nao saturar a celula
-            for collection in ax.collections:
-                if collection.get_label() == "Amostras livres (PRM)":
-                    collection.set_sizes([8 if n_val <= 100 else (5 if n_val == 200 else 2.5)])
-
-            _desenhar_marcadores_sg(ax, mapa, incluir_coordenadas_legenda=False)
-
-            if not achou:
-                ax.text(
-                    50.0,
-                    50.0,
-                    "SEM CAMINHO",
-                    ha="center",
-                    va="center",
-                    fontsize=9.5,
-                    fontweight="bold",
-                    color="#B91C1C",
-                    bbox=dict(boxstyle="round,pad=0.3", facecolor="#FEE2E2", edgecolor="#DC2626", alpha=0.92),
-                    zorder=ZORDER["rotulos_caminho"],
-                )
-
-            cabecalho = f"seed={mapa.seed} | " if lin == 0 else ""
-            status = "OK" if achou else "FALHA"
-            cor_titulo = "#0F172A" if achou else "#B91C1C"
-            ax.set_title(
-                f"{cabecalho}|E|={g.num_arestas} | d̄={g.grau_medio():.1f} | c={comps} ({status})",
-                fontsize=8.6,
-                fontweight="bold",
-                color=cor_titulo,
-                pad=5,
-            )
-
-            ax.tick_params(labelsize=7.5)
-            if lin == n_linhas - 1:
-                ax.set_xlabel("X", fontsize=8.5)
-            else:
-                ax.set_xlabel("")
-            if col == 0:
-                ax.set_ylabel(f"N = {n_val}\nY", fontsize=9.2, fontweight="bold")
-            else:
-                ax.set_ylabel("")
-
-    handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(
-        handles,
-        labels,
-        loc="lower center",
-        bbox_to_anchor=(0.5, 0.008),
-        ncol=3,
-        frameon=True,
-        facecolor="white",
-        fontsize=9.5,
-    )
-    fig.suptitle(
-        f"Mosaico PRM ({n_linhas}×{n_cols}): Evolução do Roadmap Variando N nos {n_cols} Mapas (k = {k} fixo)",
-        fontsize=14,
-        fontweight="bold",
-        y=0.992,
-    )
-    fig.tight_layout(rect=(0.0, 0.035, 1.0, 0.965))
-    return _salvar_ou_mostrar(fig, caminho_arquivo, mostrar, dpi)
-
-
-def plotar_mosaico_buscas_n(
-    mapas: Sequence[Mapa],
-    valores_n: Sequence[int],
-    grade_buscas: Sequence[Sequence[tuple[ResultadoPRM, Mapping[str, ResultadoBusca]]]],
-    k: int,
-    caminho_arquivo: str | Path | None = None,
-    mostrar: bool = False,
-    dpi: int = 200,
-) -> Path | None:
-    """Gera matriz N x M (ex.: 4x5) comparando BFS x DFS x Dijkstra em cada mapa e valor de N.
-
-    Sobrepoe as 3 rotas com hierarquia visual (DFS laranja fino, BFS azul largo
-    semitransparente, Dijkstra verde nitido por cima) permitindo ver simultaneamente
-    onde os caminhos divergem e onde coincidem.
-    """
-    if not mapas or not valores_n:
-        raise ValueError("Mapas e valores_n nao podem estar vazios.")
-
-    n_linhas = len(valores_n)
-    n_cols = len(mapas)
-    fig, axes = plt.subplots(
-        n_linhas,
-        n_cols,
-        figsize=(4.0 * n_cols, 4.15 * n_linhas + 1.1),
-        dpi=dpi,
-    )
-    if n_linhas == 1 and n_cols == 1:
-        axes = [[axes]]
-    elif n_linhas == 1:
-        axes = [axes]
-    elif n_cols == 1:
-        axes = [[ax] for ax in axes]
-
-    estilos_cam = (
-        ("DFS", CORES_ALGORITMOS["DFS"], 1.35, 0.78, ZORDER["caminho"]),
-        ("BFS", CORES_ALGORITMOS["BFS"], 2.85, 0.62, ZORDER["caminho"] + 1),
-        ("Dijkstra", CORES_ALGORITMOS["Dijkstra"], 1.75, 0.96, ZORDER["caminho"] + 2),
-    )
-
-    for lin, n_val in enumerate(valores_n):
-        for col, mapa in enumerate(mapas):
-            ax = axes[lin][col]
-            prm, resultados = grade_buscas[lin][col]
-            g = prm.grafo
-
-            _desenhar_base_mapa(ax, mapa, mostrar_ids_obstaculos=False)
-            _desenhar_roadmap(
-                ax,
-                g,
-                prm.id_inicio,
-                prm.id_objetivo,
-                cor_arestas="#CBD5E1",
-                alpha_arestas=0.45 if n_val <= 200 else 0.25,
-                largura_arestas=0.45 if n_val <= 200 else 0.28,
-                desenhar_vertices=False,
-            )
-
-            bfs = resultados["BFS"]
-            dfs = resultados["DFS"]
-            dijk = resultados["Dijkstra"]
-            achou = bfs.encontrou_caminho
-
-            if achou:
-                for nome, cor, lw, alpha, zord in estilos_cam:
-                    res = resultados[nome]
-                    if res.encontrou_caminho and res.caminho:
-                        coords = [g.coordenada(v) for v in res.caminho]
-                        ax.plot(
-                            [c[0] for c in coords],
-                            [c[1] for c in coords],
-                            color=cor,
-                            linewidth=lw,
-                            alpha=alpha,
-                            zorder=zord,
-                            label=f"Caminho {nome}",
-                        )
-            else:
-                ax.text(
-                    50.0,
-                    50.0,
-                    "SEM CAMINHO",
-                    ha="center",
-                    va="center",
-                    fontsize=9.5,
-                    fontweight="bold",
-                    color="#B91C1C",
-                    bbox=dict(boxstyle="round,pad=0.3", facecolor="#FEE2E2", edgecolor="#DC2626", alpha=0.92),
-                    zorder=ZORDER["rotulos_caminho"],
-                )
-
-            _desenhar_marcadores_sg(ax, mapa, incluir_coordenadas_legenda=False)
-
-            cabecalho = f"seed={mapa.seed} | " if lin == 0 else ""
-            if achou:
-                sub = (
-                    f"{cabecalho}B:{bfs.distancia_total:.0f} | "
-                    f"D:{dfs.distancia_total:.0f} | Dj:{dijk.distancia_total:.0f}"
-                )
-                cor_titulo = "#0F172A"
-            else:
-                sub = f"{cabecalho}Desconexo (S ↛ G)"
-                cor_titulo = "#B91C1C"
-
-            ax.set_title(sub, fontsize=8.5, fontweight="bold", color=cor_titulo, pad=5)
-            ax.tick_params(labelsize=7.5)
-            if lin == n_linhas - 1:
-                ax.set_xlabel("X", fontsize=8.5)
-            else:
-                ax.set_xlabel("")
-            if col == 0:
-                ax.set_ylabel(f"N = {n_val}\nY", fontsize=9.2, fontweight="bold")
-            else:
-                ax.set_ylabel("")
-
-    # Legenda unificada garantida mesmo se a celula (0,0) falhou (como seed=101, N=50)
     from matplotlib.lines import Line2D
 
+    n_cols = len(valores_n)
+    fig, axes = plt.subplots(
+        2,
+        n_cols,
+        figsize=(4.4 * n_cols, 10.0),
+        dpi=dpi,
+    )
+    if n_cols == 1:
+        axes = [[axes[0]], [axes[1]]]
+
+    estilos_cam = (
+        ("DFS", CORES_ALGORITMOS["DFS"], 1.45, 0.80, ZORDER["caminho"]),
+        ("BFS", CORES_ALGORITMOS["BFS"], 3.0, 0.62, ZORDER["caminho"] + 1),
+        ("Dijkstra", CORES_ALGORITMOS["Dijkstra"], 1.85, 0.96, ZORDER["caminho"] + 2),
+    )
+
+    for col, (n_val, (prm, buscas, comps)) in enumerate(zip(valores_n, resultados_por_n)):
+        g = prm.grafo
+        bfs = buscas["BFS"]
+        dfs = buscas["DFS"]
+        dijk = buscas["Dijkstra"]
+        achou = bfs.encontrou_caminho
+
+        # --- Linha 0 (cima): PRM construido ---
+        ax_prm = axes[0][col]
+        _desenhar_base_mapa(ax_prm, mapa, mostrar_ids_obstaculos=False)
+        _desenhar_roadmap(
+            ax_prm,
+            g,
+            prm.id_inicio,
+            prm.id_objetivo,
+            cor_arestas="#3B82F6",
+            alpha_arestas=0.40,
+            largura_arestas=0.60 if n_val <= 200 else 0.38,
+            desenhar_vertices=True,
+            rotulo_vertices="Amostras livres (PRM)",
+        )
+        for collection in ax_prm.collections:
+            if collection.get_label() == "Amostras livres (PRM)":
+                collection.set_sizes([10 if n_val <= 100 else (6 if n_val == 200 else 3)])
+        _desenhar_marcadores_sg(ax_prm, mapa, incluir_coordenadas_legenda=False)
+
+        if not achou:
+            ax_prm.text(
+                50.0,
+                50.0,
+                "SEM CAMINHO",
+                ha="center",
+                va="center",
+                fontsize=9.5,
+                fontweight="bold",
+                color="#B91C1C",
+                bbox=dict(boxstyle="round,pad=0.3", facecolor="#FEE2E2", edgecolor="#DC2626", alpha=0.92),
+                zorder=ZORDER["rotulos_caminho"],
+            )
+
+        status = "OK" if achou else "FALHA"
+        cor_t_prm = "#0F172A" if achou else "#B91C1C"
+        ax_prm.set_title(
+            f"N = {n_val}  (|V|={g.num_vertices}, |E|={g.num_arestas})\n"
+            f"Grau médio={g.grau_medio():.2f} | Comp.={comps} ({status})",
+            fontsize=9.0,
+            fontweight="bold",
+            color=cor_t_prm,
+            pad=6,
+        )
+        ax_prm.set_xlabel("")
+        ax_prm.tick_params(labelsize=8, labelbottom=False)
+        if col == 0:
+            ax_prm.set_ylabel("PRM (Roadmap)\nCoordenada Y", fontsize=9.5, fontweight="bold")
+        else:
+            ax_prm.set_ylabel("")
+
+        # --- Linha 1 (baixo): Comparativo BFS x DFS x Dijkstra ---
+        ax_bus = axes[1][col]
+        _desenhar_base_mapa(ax_bus, mapa, mostrar_ids_obstaculos=False)
+        _desenhar_roadmap(
+            ax_bus,
+            g,
+            prm.id_inicio,
+            prm.id_objetivo,
+            cor_arestas="#CBD5E1",
+            alpha_arestas=0.45 if n_val <= 200 else 0.25,
+            largura_arestas=0.48 if n_val <= 200 else 0.30,
+            desenhar_vertices=False,
+        )
+
+        if achou:
+            for nome, cor, lw, alpha, zord in estilos_cam:
+                res = buscas[nome]
+                if res.encontrou_caminho and res.caminho:
+                    coords = [g.coordenada(v) for v in res.caminho]
+                    ax_bus.plot(
+                        [c[0] for c in coords],
+                        [c[1] for c in coords],
+                        color=cor,
+                        linewidth=lw,
+                        alpha=alpha,
+                        zorder=zord,
+                    )
+            sub_bus = (
+                f"BFS: {bfs.distancia_total:.1f} ({bfs.num_arestas_caminho} ar.) | "
+                f"DFS: {dfs.distancia_total:.1f}\n"
+                f"Dijkstra: {dijk.distancia_total:.1f} ({dijk.num_arestas_caminho} ar.)"
+            )
+            cor_t_bus = "#0F172A"
+        else:
+            ax_bus.text(
+                50.0,
+                50.0,
+                "SEM CAMINHO",
+                ha="center",
+                va="center",
+                fontsize=9.5,
+                fontweight="bold",
+                color="#B91C1C",
+                bbox=dict(boxstyle="round,pad=0.3", facecolor="#FEE2E2", edgecolor="#DC2626", alpha=0.92),
+                zorder=ZORDER["rotulos_caminho"],
+            )
+            sub_bus = f"Desconexo (S ↛ G) — {comps} componentes"
+            cor_t_bus = "#B91C1C"
+
+        _desenhar_marcadores_sg(ax_bus, mapa, incluir_coordenadas_legenda=False)
+        ax_bus.set_title(sub_bus, fontsize=8.6, fontweight="bold", color=cor_t_bus, pad=6)
+        ax_bus.set_xlabel("Coordenada X", fontsize=9)
+        ax_bus.tick_params(labelsize=8)
+        if col == 0:
+            ax_bus.set_ylabel("Buscas (BFS / DFS / Dijk.)\nCoordenada Y", fontsize=9.5, fontweight="bold")
+        else:
+            ax_bus.set_ylabel("")
+
     handles_legenda = [
+        Line2D([0], [0], marker="o", color="w", markerfacecolor="#1D4ED8", markersize=6, label="Amostras PRM"),
         Line2D([0], [0], color=CORES_ALGORITMOS["BFS"], lw=2.8, alpha=0.75, label="Caminho BFS"),
         Line2D([0], [0], color=CORES_ALGORITMOS["DFS"], lw=1.6, alpha=0.85, label="Caminho DFS"),
         Line2D([0], [0], color=CORES_ALGORITMOS["Dijkstra"], lw=2.0, label="Caminho Dijkstra"),
@@ -1049,16 +975,18 @@ def plotar_mosaico_buscas_n(
         handles=handles_legenda,
         loc="lower center",
         bbox_to_anchor=(0.5, 0.008),
-        ncol=5,
+        ncol=6,
         frameon=True,
         facecolor="white",
-        fontsize=9.5,
+        fontsize=9.2,
     )
+    ocupacao = mapa.taxa_ocupacao_aproximada() * 100.0
     fig.suptitle(
-        f"Mosaico Comparativo de Buscas ({n_linhas}×{n_cols}): BFS × DFS × Dijkstra Variando N nos {n_cols} Mapas (k = {k} fixo)",
-        fontsize=13.8,
+        f"Mapa seed = {mapa.seed} (ocupação ≈ {ocupacao:.1f}%, k = {k} fixo) — "
+        f"Evolução do PRM (cima) e das Buscas (baixo) Variando N",
+        fontsize=13.2,
         fontweight="bold",
-        y=0.992,
+        y=0.988,
     )
-    fig.tight_layout(rect=(0.0, 0.035, 1.0, 0.965))
+    fig.tight_layout(rect=(0.0, 0.055, 1.0, 0.945), h_pad=2.0)
     return _salvar_ou_mostrar(fig, caminho_arquivo, mostrar, dpi)

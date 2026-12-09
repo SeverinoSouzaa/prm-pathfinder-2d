@@ -34,9 +34,8 @@ from visualizacao import (
     plotar_comparativo_buscas,
     plotar_escalabilidade_n,
     plotar_mapa,
-    plotar_mosaico_buscas_n,
     plotar_mosaico_mapas,
-    plotar_mosaico_prm_n,
+    plotar_painel_prm_e_buscas_mapa,
     plotar_prm,
     plotar_sensibilidade_k,
 )
@@ -492,64 +491,47 @@ def executar_todos_experimentos(
     salvar_json(consolidado, dir_dados / "resumo_experimentos.json")
     exportar_tabelas(exp1, exp2_resumo, exp3_resumo, dir_tabelas)
 
-    # 4. Figuras cientificas dos experimentos
+    # 4. Figuras cientificas dos experimentos (ordem 01 a 09, nomes autoexplicativos)
     mapas_suite = [gerar_mapa(seed=s) for s in SEEDS_MULTIMAPA]
-    plotar_mosaico_mapas(mapas_suite, dir_fig_exp / "01_mosaico_5_mapas_101_a_105.png", dpi=dpi)
+    plotar_mosaico_mapas(mapas_suite, dir_fig_exp / "01_5mapas_101_105.png", dpi=dpi)
 
-    mapa_101 = mapas_suite[0]
-    prm_101 = construir_prm(mapa_101, num_amostras=N_PADRAO, k=K_PADRAO)
-    plotar_prm(mapa_101, prm_101, dir_fig_exp / "02_caso_falha_bolsao_seed101.png", dpi=dpi)
+    # 02 a 06: Painel 2x4 por mapa (cima: PRM variando N; baixo: buscas variando N)
+    dpi_painel = min(dpi, 220)
+    for indice_fig, mapa in enumerate(mapas_suite, start=2):
+        resultados_por_n = []
+        for n_val in VALORES_N:
+            prm_nm = construir_prm(mapa, num_amostras=n_val, k=K_PADRAO)
+            res_nm = executar_todas_buscas(prm_nm.grafo, ID_INICIO, ID_OBJETIVO)
+            comps_nm = contar_componentes_conexos(prm_nm.grafo)
+            resultados_por_n.append((prm_nm, res_nm, comps_nm))
 
+        plotar_painel_prm_e_buscas_mapa(
+            mapa=mapa,
+            valores_n=VALORES_N,
+            resultados_por_n=resultados_por_n,
+            k=K_PADRAO,
+            caminho_arquivo=dir_fig_exp / f"{indice_fig:02d}_prm_e_busca{mapa.seed}.png",
+            dpi=dpi_painel,
+        )
+
+    # 07 a 09: Graficos analiticos de curvas no final
     plotar_escalabilidade_n(
         exp1,
-        dir_fig_exp / "03_curva_escalabilidade_N_seed102.png",
+        dir_fig_exp / "07_grafico_escalabilidade_N_seed102.png",
         titulo_extra=f"Mapa Oficial (seed={SEED_BASE}, k={K_PADRAO})",
         dpi=dpi,
     )
     plotar_escalabilidade_n(
         exp2_resumo,
-        dir_fig_exp / "04_curva_escalabilidade_N_5mapas.png",
+        dir_fig_exp / "08_grafico_escalabilidade_N_5mapas.png",
         titulo_extra=f"Média ± DP em 5 Mapas (seeds {SEEDS_MULTIMAPA[0]}–{SEEDS_MULTIMAPA[-1]}, k={K_PADRAO})",
         dpi=dpi,
     )
     plotar_sensibilidade_k(
         exp3_resumo,
-        dir_fig_exp / "05_curva_sensibilidade_k_5mapas.png",
+        dir_fig_exp / "09_grafico_sensibilidade_k_5mapas.png",
         titulo_extra=f"Média ± DP em 5 Mapas (seeds {SEEDS_MULTIMAPA[0]}–{SEEDS_MULTIMAPA[-1]}, N={N_PADRAO})",
         dpi=dpi,
-    )
-
-    # 5. Mosaicos 4x5 completos (4 valores de N x 5 mapas, k=5 fixo)
-    grade_prms = []
-    grade_buscas = []
-    for n_val in VALORES_N:
-        linha_prms = []
-        linha_buscas = []
-        for mapa in mapas_suite:
-            prm_nm = construir_prm(mapa, num_amostras=n_val, k=K_PADRAO)
-            res_nm = executar_todas_buscas(prm_nm.grafo, ID_INICIO, ID_OBJETIVO)
-            comps_nm = contar_componentes_conexos(prm_nm.grafo)
-            linha_prms.append((prm_nm, res_nm["BFS"].encontrou_caminho, comps_nm))
-            linha_buscas.append((prm_nm, res_nm))
-        grade_prms.append(linha_prms)
-        grade_buscas.append(linha_buscas)
-
-    dpi_mosaico = min(dpi, 200)
-    plotar_mosaico_prm_n(
-        mapas=mapas_suite,
-        valores_n=VALORES_N,
-        grade_prms=grade_prms,
-        k=K_PADRAO,
-        caminho_arquivo=dir_fig_exp / "06_mosaico_prm_N_5mapas.png",
-        dpi=dpi_mosaico,
-    )
-    plotar_mosaico_buscas_n(
-        mapas=mapas_suite,
-        valores_n=VALORES_N,
-        grade_buscas=grade_buscas,
-        k=K_PADRAO,
-        caminho_arquivo=dir_fig_exp / "07_mosaico_buscas_N_5mapas.png",
-        dpi=dpi_mosaico,
     )
 
     return consolidado

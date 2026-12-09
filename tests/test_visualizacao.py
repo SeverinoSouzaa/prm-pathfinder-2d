@@ -11,8 +11,7 @@ from visualizacao import (
     plotar_comparativo_buscas,
     plotar_escalabilidade_n,
     plotar_mapa,
-    plotar_mosaico_buscas_n,
-    plotar_mosaico_prm_n,
+    plotar_painel_prm_e_buscas_mapa,
     plotar_prm,
     plotar_sensibilidade_k,
 )
@@ -128,28 +127,20 @@ class TestVisualizacaoExperimentos:
         assert _eh_png_valido(arq_n)
         assert _eh_png_valido(arq_k)
 
-    def test_mosaicos_4x5_reduzidos_prm_e_buscas(self, tmp_path: Path) -> None:
-        mapas = [gerar_mapa(seed=101), gerar_mapa(seed=102)]
+    def test_painel_2x4_prm_e_buscas_por_mapa(self, tmp_path: Path) -> None:
+        mapa = gerar_mapa(seed=102)
         valores_n = (30, 60)
-        grade_prms = []
-        grade_buscas = []
+        resultados_por_n = []
         for n_val in valores_n:
-            lp, lb = [], []
-            for m in mapas:
-                prm = construir_prm(m, num_amostras=n_val, k=5)
-                res = executar_todas_buscas(prm.grafo, ID_INICIO, ID_OBJETIVO)
-                lp.append((prm, res["BFS"].encontrou_caminho, contar_componentes_conexos(prm.grafo)))
-                lb.append((prm, res))
-            grade_prms.append(lp)
-            grade_buscas.append(lb)
+            prm = construir_prm(mapa, num_amostras=n_val, k=5)
+            res = executar_todas_buscas(prm.grafo, ID_INICIO, ID_OBJETIVO)
+            resultados_por_n.append((prm, res, contar_componentes_conexos(prm.grafo)))
 
-        arq_prm = tmp_path / "mosaico_prm.png"
-        arq_bus = tmp_path / "mosaico_buscas.png"
-        plotar_mosaico_prm_n(mapas, valores_n, grade_prms, k=5, caminho_arquivo=arq_prm, dpi=80)
-        plotar_mosaico_buscas_n(mapas, valores_n, grade_buscas, k=5, caminho_arquivo=arq_bus, dpi=80)
-
-        assert _eh_png_valido(arq_prm)
-        assert _eh_png_valido(arq_bus)
+        arq = tmp_path / "painel_2x2.png"
+        plotar_painel_prm_e_buscas_mapa(
+            mapa, valores_n, resultados_por_n, k=5, caminho_arquivo=arq, dpi=80
+        )
+        assert _eh_png_valido(arq)
 
     def test_validacao_entradas_vazias(self) -> None:
         mapa = gerar_mapa(seed=102)
