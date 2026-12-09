@@ -55,15 +55,22 @@ class TestExperimentos:
         # Exportacao CSV, JSON e Tabelas MD/LaTeX
         arq_csv = salvar_csv(exp1, tmp_path / "exp1.csv")
         arq_json = salvar_json({"exp1": exp1}, tmp_path / "resumo.json")
-        exportar_tabelas(exp1, resumo_n, resumo_k, tmp_path / "tabelas")
+        exportar_tabelas(exp1, bruto_n, resumo_n, resumo_k, tmp_path / "tabelas")
 
         with arq_csv.open(encoding="utf-8") as f:
             linhas = list(csv.DictReader(f))
         assert len(linhas) == 2
         assert json.loads(arq_json.read_text(encoding="utf-8"))["exp1"][0]["N"] == 30
 
-        for nome in ("tabela_exp1_seed102", "tabela_exp2_multimapa_N", "tabela_exp3_sensibilidade_k"):
-            assert (tmp_path / "tabelas" / f"{nome}.md").exists()
+        for nome in (
+            "tabela_01_comparacao_buscas_seed102",
+            "tabela_02_exp1_mapa_base_seed102",
+            "tabela_03_exp2_multimapa_N",
+            "tabela_04_exp3_sensibilidade_k",
+        ):
+            md_txt = (tmp_path / "tabelas" / f"{nome}.md").read_text(encoding="utf-8")
+            # Nao deve haver '|V|' ou '|E|' solto quebrando colunas Markdown
+            assert "|V|" not in md_txt and "|E|" not in md_txt
             tex = (tmp_path / "tabelas" / f"{nome}.tex").read_text(encoding="utf-8")
             assert r"\begin{table}" in tex and r"\bottomrule" in tex
 

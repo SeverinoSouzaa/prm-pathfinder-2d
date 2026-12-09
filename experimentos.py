@@ -258,30 +258,60 @@ def _fmt_pm(media: Any, desvio: Any, casas: int = 2, latex: bool = False) -> str
     return f"{float(media):.{casas}f}{sep}{float(desvio):.{casas}f}"
 
 
-def _escrever_tabela_md_e_tex(
+def _alinhar_tabela_markdown(
     cabecalhos: Sequence[str],
-    linhas_md: Sequence[Sequence[str]],
+    linhas: Sequence[Sequence[str]],
+    alinhamentos: Sequence[str] | None = None,
+) -> str:
+    """Formata uma tabela Markdown com colunas alinhadas em largura fixa (legivel ate em texto puro)."""
+    # Remove barras verticais literais dentro de celulas para nunca quebrar o parser Markdown
+    cab_limpo = [c.replace("|", "/") for c in cabecalhos]
+    linhas_limpas = [[str(cel).replace("|", "/") for cel in linha] for linha in linhas]
+
+    larguras = [len(c) for c in cab_limpo]
+    for linha in linhas_limpas:
+        for i, cel in enumerate(linha):
+            larguras[i] = max(larguras[i], len(cel))
+
+    def _pad(texto: str, largura: int, alin: str) -> str:
+        if alin == "r":
+            return texto.rjust(largura)
+        if alin == "c":
+            return texto.center(largura)
+        return texto.ljust(largura)
+
+    alins = list(alinhamentos) if alinhamentos else ["l"] * len(cab_limpo)
+
+    out = [
+        "| " + " | ".join(_pad(c, larguras[i], alins[i]) for i, c in enumerate(cab_limpo)) + " |"
+    ]
+    separadores = []
+    for i, larg in enumerate(larguras):
+        tracos = "-" * max(3, larg)
+        if alins[i] == "r":
+            separadores.append(tracos[:-1] + ":")
+        elif alins[i] == "c":
+            separadores.append(":" + tracos[1:-1] + ":")
+        else:
+            separadores.append(tracos)
+    out.append("| " + " | ".join(separadores) + " |")
+
+    for linha in linhas_limpas:
+        out.append(
+            "| " + " | ".join(_pad(cel, larguras[i], alins[i]) for i, cel in enumerate(linha)) + " |"
+        )
+    return "\n".join(out)
+
+
+def _montar_tabela_latex(
+    cabecalhos: Sequence[str],
     linhas_tex: Sequence[Sequence[str]],
     legenda_tex: str,
     label_tex: str,
-    caminho_base: Path,
     alinhamento_tex: str,
-) -> tuple[Path, Path]:
-    """Salva uma tabela simultaneamente em Markdown (.md) e LaTeX booktabs (.tex)."""
-    caminho_base.parent.mkdir(parents=True, exist_ok=True)
-
-    # Markdown
-    md_linhas = [
-        "| " + " | ".join(cabecalhos) + " |",
-        "| " + " | ".join(["---"] * len(cabecalhos)) + " |",
-    ]
-    for linha in linhas_md:
-        md_linhas.append("| " + " | ".join(linha) + " |")
-    arq_md = caminho_base.with_suffix(".md")
-    arq_md.write_text("\n".join(md_linhas) + "\n", encoding="utf-8")
-
-    # LaTeX (booktabs)
-    cab_tex = [c.replace("%", r"\%").replace("|", r"\vert ") for c in cabecalhos]
+) -> str:
+    """Gera bloco LaTeX booktabs pronto para inclusao direta via \\input."""
+    cab_tex = [c.replace("%", r"\%") for c in cabecalhos]
     tex_linhas = [
         r"\begin{table}[htbp]",
         r"\centering",
@@ -303,126 +333,319 @@ def _escrever_tabela_md_e_tex(
             r"\end{table}",
         ]
     )
-    arq_tex = caminho_base.with_suffix(".tex")
-    arq_tex.write_text("\n".join(tex_linhas) + "\n", encoding="utf-8")
-    return arq_md, arq_tex
+    return "\n".join(tex_linhas)
 
 
 def exportar_tabelas(
     exp1: Sequence[Mapping[str, Any]],
+    exp2_bruto: Sequence[Mapping[str, Any]],
     exp2_resumo: Sequence[Mapping[str, Any]],
     exp3_resumo: Sequence[Mapping[str, Any]],
     dir_tabelas: Path,
 ) -> None:
-    """Gera automaticamente as 3 tabelas oficiais em Markdown e LaTeX."""
-    # Tabela 1 — Mapa Base Oficial (seed=102, k=5)
-    cab1 = [
-        "N", "|V|", "|E|", "Grau Médio", "Achou?",
-        "BFS Vis.", "DFS Vis.", "Dijk. Vis.",
-        "Arestas (B/D/Dj)", "Dist. BFS", "Dist. DFS", "Dist. Dijk.",
-        "PRM (ms)",
+    """Gera automaticamente as 4 tabelas oficiais em Markdown alinhado (.md) e LaTeX (.tex)."""
+    dir_tabelas.mkdir(parents=True, exist_ok=True)
+
+    # ------------------------------------------------------------------
+    # Tabela 01 — Comparacao BFS x DFS x Dijkstra no cenario base (Secao 14 + Secao 25)
+    # ------------------------------------------------------------------
+    base_n100 = next((r for r in exp1 if r["N"] == N_PADRAO), exp1[0])
+    cab_t1 = [
+        "Algoritmo", "Encontrou?", "Vértices Visitados",
+        "Vértices no Caminho", "Arestas no Caminho",
+        "Distância Total", "Tempo (ms)",
     ]
-    linhas1_md, linhas1_tex = [], []
-    for r in exp1:
-        arestas_cam = f"{_fmt(r['arestas_cam_bfs'], 0)} / {_fmt(r['arestas_cam_dfs'], 0)} / {_fmt(r['arestas_cam_dijkstra'], 0)}"
-        row = [
+    linhas_t1 = [
+        [
+            "BFS", _fmt(base_n100["encontrou_caminho"]), str(base_n100["visitados_bfs"]),
+            str(base_n100["vertices_cam_bfs"]), _fmt(base_n100["arestas_cam_bfs"], 0),
+            _fmt(base_n100["dist_bfs"], 2), _fmt(base_n100["tempo_bfs_ms"], 3),
+        ],
+        [
+            "DFS", _fmt(base_n100["encontrou_caminho"]), str(base_n100["visitados_dfs"]),
+            str(base_n100["vertices_cam_dfs"]), _fmt(base_n100["arestas_cam_dfs"], 0),
+            _fmt(base_n100["dist_dfs"], 2), _fmt(base_n100["tempo_dfs_ms"], 3),
+        ],
+        [
+            "Dijkstra", _fmt(base_n100["encontrou_caminho"]), str(base_n100["visitados_dijkstra"]),
+            str(base_n100["vertices_cam_dijkstra"]), _fmt(base_n100["arestas_cam_dijkstra"], 0),
+            _fmt(base_n100["dist_dijkstra"], 2), _fmt(base_n100["tempo_dijkstra_ms"], 3),
+        ],
+    ]
+    md_t1 = "\n".join([
+        f"# Tabela 1 — Comparação BFS × DFS × Dijkstra no Cenário Base (Seções 14 e 25)",
+        "",
+        f"> **Configuração:** Mapa oficial `seed = {base_n100['seed_mapa']}` "
+        f"(sub-seed PRM `{base_n100['seed_prm']}`), `N = {base_n100['N']}`, `k = {base_n100['k']}`, "
+        f"`Vértices = {base_n100['vertices']}`, `Arestas = {base_n100['arestas']}`, "
+        f"`Grau médio = {base_n100['grau_medio']:.2f}`.",
+        "",
+        _alinhar_tabela_markdown(cab_t1, linhas_t1, ["l", "c", "r", "r", "r", "r", "r"]),
+        "",
+    ])
+    (dir_tabelas / "tabela_01_comparacao_buscas_seed102.md").write_text(md_t1, encoding="utf-8")
+    tex_t1 = _montar_tabela_latex(
+        cab_t1,
+        linhas_t1,
+        legenda_tex=r"Comparação direta entre BFS, DFS e Dijkstra sobre o mesmo grafo PRM no cenário base (\texttt{seed=102}, $N=100$, $k=5$).",
+        label_tex="tab:comparacao_buscas_base",
+        alinhamento_tex="lcrrrrr",
+    )
+    (dir_tabelas / "tabela_01_comparacao_buscas_seed102.tex").write_text(tex_t1 + "\n", encoding="utf-8")
+
+    # ------------------------------------------------------------------
+    # Tabela 02 — Experimento 1: Mapa Base Oficial (seed=102, k=5, N in {50, 100, 200, 500})
+    # Todas as 10 metricas obrigatorias da Secao 16 divididas em 2 sub-tabelas limpas!
+    # ------------------------------------------------------------------
+    cab_t2a = [
+        "N", "Vértices", "Arestas", "Grau Médio", "Componentes",
+        "Achou?", "Tempo PRM (ms)",
+    ]
+    linhas_t2a = [
+        [
+            str(r["N"]), str(r["vertices"]), str(r["arestas"]), _fmt(r["grau_medio"], 2),
+            str(r["componentes"]), _fmt(r["encontrou_caminho"]), _fmt(r["tempo_construcao_ms"], 2),
+        ]
+        for r in exp1
+    ]
+
+    cab_t2b = [
+        "N",
+        "Vis. BFS", "Vis. DFS", "Vis. Dijk.",
+        "Arestas BFS", "Arestas DFS", "Arestas Dijk.",
+        "Dist. BFS", "Dist. DFS", "Dist. Dijk.",
+        "Tempo BFS (ms)", "Tempo DFS (ms)", "Tempo Dijk. (ms)",
+    ]
+    linhas_t2b = [
+        [
+            str(r["N"]),
+            str(r["visitados_bfs"]), str(r["visitados_dfs"]), str(r["visitados_dijkstra"]),
+            _fmt(r["arestas_cam_bfs"], 0), _fmt(r["arestas_cam_dfs"], 0), _fmt(r["arestas_cam_dijkstra"], 0),
+            _fmt(r["dist_bfs"], 2), _fmt(r["dist_dfs"], 2), _fmt(r["dist_dijkstra"], 2),
+            _fmt(r["tempo_bfs_ms"], 3), _fmt(r["tempo_dfs_ms"], 3), _fmt(r["tempo_dijkstra_ms"], 3),
+        ]
+        for r in exp1
+    ]
+
+    md_t2 = "\n".join([
+        f"# Tabela 2 — Experimento 1: Escalabilidade em N no Mapa Base Oficial (Seções 16 e 17)",
+        "",
+        f"> **Configuração:** `seed = {SEED_BASE}`, `k = {K_PADRAO}` fixo, variando `N = 50, 100, 200, 500`.",
+        "",
+        "## Parte A — Estrutura do Grafo PRM e Tempo de Construção",
+        "",
+        _alinhar_tabela_markdown(cab_t2a, linhas_t2a, ["r", "r", "r", "r", "r", "c", "r"]),
+        "",
+        "## Parte B — Desempenho das Buscas (BFS × DFS × Dijkstra)",
+        "",
+        _alinhar_tabela_markdown(cab_t2b, linhas_t2b, ["r"] * len(cab_t2b)),
+        "",
+    ])
+    (dir_tabelas / "tabela_02_exp1_mapa_base_seed102.md").write_text(md_t2, encoding="utf-8")
+
+    # Versao LaTeX compacta (todas as 10 metricas + Dijkstra)
+    cab_t2_tex = [
+        "N", "Vért.", "Arestas", "Grau Méd.", "Achou?",
+        "Vis. (B/D/Dj)", "Arest. Cam. (B/D/Dj)",
+        "Dist. BFS", "Dist. DFS", "Dist. Dijk.",
+        "PRM (ms)", "Buscas ms (B/D/Dj)",
+    ]
+    linhas_t2_tex = [
+        [
             str(r["N"]), str(r["vertices"]), str(r["arestas"]), _fmt(r["grau_medio"], 2),
             _fmt(r["encontrou_caminho"]),
-            str(r["visitados_bfs"]), str(r["visitados_dfs"]), str(r["visitados_dijkstra"]),
-            arestas_cam,
+            f"{r['visitados_bfs']} / {r['visitados_dfs']} / {r['visitados_dijkstra']}",
+            f"{_fmt(r['arestas_cam_bfs'], 0)} / {_fmt(r['arestas_cam_dfs'], 0)} / {_fmt(r['arestas_cam_dijkstra'], 0)}",
             _fmt(r["dist_bfs"], 2), _fmt(r["dist_dfs"], 2), _fmt(r["dist_dijkstra"], 2),
             _fmt(r["tempo_construcao_ms"], 2),
+            f"{_fmt(r['tempo_bfs_ms'], 3)} / {_fmt(r['tempo_dfs_ms'], 3)} / {_fmt(r['tempo_dijkstra_ms'], 3)}",
         ]
-        linhas1_md.append(row)
-        linhas1_tex.append(row)
-    _escrever_tabela_md_e_tex(
-        cab1,
-        linhas1_md,
-        linhas1_tex,
-        legenda_tex=r"Resultados do Experimento 1 no mapa base oficial (\texttt{seed=102}, $k=5$) variando $N$.",
-        label_tex="tab:exp1_mapa_base",
-        caminho_base=dir_tabelas / "tabela_exp1_seed102",
-        alinhamento_tex="rrrrlrrrrrrlr",
-    )
-
-    # Tabela 2 — Escalabilidade Multi-Mapa (5 mapas: seeds 101..105, k=5)
-    cab2 = [
-        "N", "Sucesso", "|E| (média ± dp)", "Grau Médio",
-        "PRM (ms)", "Dist. BFS", "Dist. DFS", "Dist. Dijkstra",
-        "Vis. BFS", "Vis. DFS",
+        for r in exp1
     ]
-    linhas2_md, linhas2_tex = [], []
+    tex_t2 = _montar_tabela_latex(
+        cab_t2_tex,
+        linhas_t2_tex,
+        legenda_tex=r"Resultados completos do Experimento 1 no mapa base oficial (\texttt{seed=102}, $k=5$) variando $N$ (B=BFS, D=DFS, Dj=Dijkstra).",
+        label_tex="tab:exp1_mapa_base",
+        alinhamento_tex="rrrrcccrrrrr",
+    )
+    (dir_tabelas / "tabela_02_exp1_mapa_base_seed102.tex").write_text(tex_t2 + "\n", encoding="utf-8")
+
+    # ------------------------------------------------------------------
+    # Tabela 03 — Experimento 2: Generalizacao Multi-Mapa (5 mapas: seeds 101..105, k=5)
+    # ------------------------------------------------------------------
+    cab_t3a = [
+        "N", "Sucesso", "Arestas (média ± dp)", "Grau Médio",
+        "Componentes", "Tempo PRM (ms)",
+    ]
+    linhas_t3a_md, linhas_t3a_tex = [], []
     for r in exp2_resumo:
-        sucesso_str = f"{r['sucessos']}/{r['total_mapas']} ({r['taxa_sucesso_pct']:.0f}%)"
-        sucesso_tex = f"{r['sucessos']}/{r['total_mapas']} ({r['taxa_sucesso_pct']:.0f}\\%)"
-        linhas2_md.append([
-            str(r["N"]), sucesso_str,
+        suc_md = f"{r['sucessos']}/{r['total_mapas']} ({r['taxa_sucesso_pct']:.0f}%)"
+        suc_tx = f"{r['sucessos']}/{r['total_mapas']} ({r['taxa_sucesso_pct']:.0f}\\%)"
+        linhas_t3a_md.append([
+            str(r["N"]), suc_md,
             _fmt_pm(r["arestas"], r["arestas_std"], 1, False),
             _fmt_pm(r["grau_medio"], r["grau_medio_std"], 2, False),
+            _fmt_pm(r["componentes"], r["componentes_std"], 2, False),
             _fmt_pm(r["tempo_construcao_ms"], r["tempo_construcao_ms_std"], 1, False),
+        ])
+        linhas_t3a_tex.append([
+            str(r["N"]), suc_tx,
+            _fmt_pm(r["arestas"], r["arestas_std"], 1, True),
+            _fmt_pm(r["grau_medio"], r["grau_medio_std"], 2, True),
+            _fmt_pm(r["componentes"], r["componentes_std"], 2, True),
+            _fmt_pm(r["tempo_construcao_ms"], r["tempo_construcao_ms_std"], 1, True),
+        ])
+
+    cab_t3b = [
+        "N",
+        "Vis. BFS", "Vis. DFS", "Vis. Dijk.",
+        "Arestas BFS", "Arestas DFS", "Arestas Dijk.",
+        "Dist. BFS", "Dist. DFS", "Dist. Dijk.",
+    ]
+    linhas_t3b_md, linhas_t3b_tex = [], []
+    for r in exp2_resumo:
+        linhas_t3b_md.append([
+            str(r["N"]),
+            _fmt_pm(r["visitados_bfs"], r["visitados_bfs_std"], 1, False),
+            _fmt_pm(r["visitados_dfs"], r["visitados_dfs_std"], 1, False),
+            _fmt_pm(r["visitados_dijkstra"], r["visitados_dijkstra_std"], 1, False),
+            _fmt_pm(r["arestas_cam_bfs"], r["arestas_cam_bfs_std"], 1, False),
+            _fmt_pm(r["arestas_cam_dfs"], r["arestas_cam_dfs_std"], 1, False),
+            _fmt_pm(r["arestas_cam_dijkstra"], r["arestas_cam_dijkstra_std"], 1, False),
             _fmt_pm(r["dist_bfs"], r["dist_bfs_std"], 2, False),
             _fmt_pm(r["dist_dfs"], r["dist_dfs_std"], 2, False),
             _fmt_pm(r["dist_dijkstra"], r["dist_dijkstra_std"], 2, False),
-            _fmt_pm(r["visitados_bfs"], r["visitados_bfs_std"], 1, False),
-            _fmt_pm(r["visitados_dfs"], r["visitados_dfs_std"], 1, False),
         ])
-        linhas2_tex.append([
-            str(r["N"]), sucesso_tex,
-            _fmt_pm(r["arestas"], r["arestas_std"], 1, True),
-            _fmt_pm(r["grau_medio"], r["grau_medio_std"], 2, True),
-            _fmt_pm(r["tempo_construcao_ms"], r["tempo_construcao_ms_std"], 1, True),
+        linhas_t3b_tex.append([
+            str(r["N"]),
+            _fmt_pm(r["visitados_bfs"], r["visitados_bfs_std"], 1, True),
+            _fmt_pm(r["visitados_dfs"], r["visitados_dfs_std"], 1, True),
+            _fmt_pm(r["visitados_dijkstra"], r["visitados_dijkstra_std"], 1, True),
+            _fmt_pm(r["arestas_cam_bfs"], r["arestas_cam_bfs_std"], 1, True),
+            _fmt_pm(r["arestas_cam_dfs"], r["arestas_cam_dfs_std"], 1, True),
+            _fmt_pm(r["arestas_cam_dijkstra"], r["arestas_cam_dijkstra_std"], 1, True),
             _fmt_pm(r["dist_bfs"], r["dist_bfs_std"], 2, True),
             _fmt_pm(r["dist_dfs"], r["dist_dfs_std"], 2, True),
             _fmt_pm(r["dist_dijkstra"], r["dist_dijkstra_std"], 2, True),
+        ])
+
+    # Detalhamento individual por mapa (para consulta facil no Markdown)
+    cab_t3_det = [
+        "Seed", "N", "Arestas", "Grau Médio", "Achou?",
+        "Vis. BFS", "Vis. DFS", "Dist. BFS", "Dist. DFS", "Dist. Dijk.", "PRM (ms)",
+    ]
+    linhas_t3_det = [
+        [
+            str(r["seed_mapa"]), str(r["N"]), str(r["arestas"]), _fmt(r["grau_medio"], 2),
+            _fmt(r["encontrou_caminho"]),
+            str(r["visitados_bfs"]), str(r["visitados_dfs"]),
+            _fmt(r["dist_bfs"], 2), _fmt(r["dist_dfs"], 2), _fmt(r["dist_dijkstra"], 2),
+            _fmt(r["tempo_construcao_ms"], 2),
+        ]
+        for r in exp2_bruto
+    ]
+
+    md_t3 = "\n".join([
+        "# Tabela 3 — Experimento 2: Escalabilidade Estatística Multi-Mapa (5 Mapas, k = 5)",
+        "",
+        "> **Configuração:** 5 mapas reprodutíveis (`seeds = 101, 102, 103, 104, 105`), `k = 5` fixo, `N = 50, 100, 200, 500`.",
+        "> **Nota metodológica:** Métricas estruturais (arestas, grau, componentes, tempo PRM e visitados) são médias dos 5 mapas; métricas de caminho (arestas e distância) são calculadas exclusivamente sobre os mapas em que houve caminho válido.",
+        "",
+        "## Parte A — Métricas Estruturais e Taxa de Sucesso (Média ± Desvio Padrão)",
+        "",
+        _alinhar_tabela_markdown(cab_t3a, linhas_t3a_md, ["r", "c", "c", "c", "c", "c"]),
+        "",
+        "## Parte B — Métricas das Buscas (Média ± Desvio Padrão)",
+        "",
+        _alinhar_tabela_markdown(cab_t3b, linhas_t3b_md, ["r"] + ["c"] * (len(cab_t3b) - 1)),
+        "",
+        "## Parte C — Detalhamento Individual dos 5 Mapas (20 Execuções)",
+        "",
+        _alinhar_tabela_markdown(cab_t3_det, linhas_t3_det, ["r", "r", "r", "r", "c", "r", "r", "r", "r", "r", "r"]),
+        "",
+    ])
+    (dir_tabelas / "tabela_03_exp2_multimapa_N.md").write_text(md_t3, encoding="utf-8")
+
+    # Versao LaTeX agregada limpa (encaixa perfeitamente na pagina!)
+    cab_t3_tex = [
+        "N", "Sucesso", "Arestas", "Grau Méd.", "PRM (ms)",
+        "Vis. BFS", "Vis. DFS", "Dist. BFS", "Dist. DFS", "Dist. Dijk.",
+    ]
+    linhas_t3_tex = [
+        [
+            str(r["N"]),
+            f"{r['sucessos']}/{r['total_mapas']} ({r['taxa_sucesso_pct']:.0f}\\%)",
+            _fmt_pm(r["arestas"], r["arestas_std"], 1, True),
+            _fmt_pm(r["grau_medio"], r["grau_medio_std"], 2, True),
+            _fmt_pm(r["tempo_construcao_ms"], r["tempo_construcao_ms_std"], 1, True),
             _fmt_pm(r["visitados_bfs"], r["visitados_bfs_std"], 1, True),
             _fmt_pm(r["visitados_dfs"], r["visitados_dfs_std"], 1, True),
-        ])
-    _escrever_tabela_md_e_tex(
-        cab2,
-        linhas2_md,
-        linhas2_tex,
-        legenda_tex=r"Resultados agregados do Experimento 2 (5 mapas: \texttt{seeds 101--105}, $k=5$). Distâncias calculadas sobre mapas resolvidos.",
+            _fmt_pm(r["dist_bfs"], r["dist_bfs_std"], 2, True),
+            _fmt_pm(r["dist_dfs"], r["dist_dfs_std"], 2, True),
+            _fmt_pm(r["dist_dijkstra"], r["dist_dijkstra_std"], 2, True),
+        ]
+        for r in exp2_resumo
+    ]
+    tex_t3 = _montar_tabela_latex(
+        cab_t3_tex,
+        linhas_t3_tex,
+        legenda_tex=r"Resultados agregados do Experimento 2 (média $\pm$ desvio padrão em 5 mapas: \texttt{seeds 101--105}, $k=5$). Distâncias calculadas sobre mapas resolvidos.",
         label_tex="tab:exp2_multimapa_n",
-        caminho_base=dir_tabelas / "tabela_exp2_multimapa_N",
         alinhamento_tex="rccccccccc",
     )
+    (dir_tabelas / "tabela_03_exp2_multimapa_N.tex").write_text(tex_t3 + "\n", encoding="utf-8")
 
-    # Tabela 3 — Sensibilidade de k (5 mapas: seeds 101..105, N=100)
-    cab3 = [
-        "k", "Sucesso", "Componentes", "|E| (média ± dp)",
-        "Grau Médio", "Colisão (%)", "PRM (ms)", "Dist. Dijkstra",
+    # ------------------------------------------------------------------
+    # Tabela 04 — Experimento 3: Sensibilidade de k (5 mapas: seeds 101..105, N=100)
+    # ------------------------------------------------------------------
+    cab_t4 = [
+        "k", "Sucesso", "Componentes", "Arestas (média ± dp)",
+        "Grau Médio", "Colisão (%)", "PRM (ms)",
+        "Dist. BFS", "Dist. Dijkstra",
     ]
-    linhas3_md, linhas3_tex = [], []
+    linhas_t4_md, linhas_t4_tex = [], []
     for r in exp3_resumo:
-        sucesso_str = f"{r['sucessos']}/{r['total_mapas']} ({r['taxa_sucesso_pct']:.0f}%)"
-        sucesso_tex = f"{r['sucessos']}/{r['total_mapas']} ({r['taxa_sucesso_pct']:.0f}\\%)"
-        linhas3_md.append([
-            str(r["k"]), sucesso_str,
+        suc_md = f"{r['sucessos']}/{r['total_mapas']} ({r['taxa_sucesso_pct']:.0f}%)"
+        suc_tx = f"{r['sucessos']}/{r['total_mapas']} ({r['taxa_sucesso_pct']:.0f}\\%)"
+        linhas_t4_md.append([
+            str(r["k"]), suc_md,
             _fmt_pm(r["componentes"], r["componentes_std"], 2, False),
             _fmt_pm(r["arestas"], r["arestas_std"], 1, False),
             _fmt_pm(r["grau_medio"], r["grau_medio_std"], 2, False),
             _fmt_pm(r["taxa_colisao_pct"], r["taxa_colisao_pct_std"], 1, False),
             _fmt_pm(r["tempo_construcao_ms"], r["tempo_construcao_ms_std"], 1, False),
+            _fmt_pm(r["dist_bfs"], r["dist_bfs_std"], 2, False),
             _fmt_pm(r["dist_dijkstra"], r["dist_dijkstra_std"], 2, False),
         ])
-        linhas3_tex.append([
-            str(r["k"]), sucesso_tex,
+        linhas_t4_tex.append([
+            str(r["k"]), suc_tx,
             _fmt_pm(r["componentes"], r["componentes_std"], 2, True),
             _fmt_pm(r["arestas"], r["arestas_std"], 1, True),
             _fmt_pm(r["grau_medio"], r["grau_medio_std"], 2, True),
             _fmt_pm(r["taxa_colisao_pct"], r["taxa_colisao_pct_std"], 1, True),
             _fmt_pm(r["tempo_construcao_ms"], r["tempo_construcao_ms_std"], 1, True),
+            _fmt_pm(r["dist_bfs"], r["dist_bfs_std"], 2, True),
             _fmt_pm(r["dist_dijkstra"], r["dist_dijkstra_std"], 2, True),
         ])
-    _escrever_tabela_md_e_tex(
-        cab3,
-        linhas3_md,
-        linhas3_tex,
-        legenda_tex=r"Análise de sensibilidade do parâmetro $k$ no Experimento 3 (5 mapas: \texttt{seeds 101--105}, $N=100$).",
+
+    md_t4 = "\n".join([
+        "# Tabela 4 — Experimento 3: Sensibilidade do Parâmetro k (5 Mapas, N = 100)",
+        "",
+        "> **Configuração:** 5 mapas reprodutíveis (`seeds = 101, 102, 103, 104, 105`), `N = 100` fixo, variando `k = 2, 3, 5, 10, 20` (Questões 18h, 18i e 18j).",
+        "",
+        _alinhar_tabela_markdown(cab_t4, linhas_t4_md, ["r", "c", "c", "c", "c", "c", "c", "c", "c"]),
+        "",
+    ])
+    (dir_tabelas / "tabela_04_exp3_sensibilidade_k.md").write_text(md_t4, encoding="utf-8")
+    tex_t4 = _montar_tabela_latex(
+        cab_t4,
+        linhas_t4_tex,
+        legenda_tex=r"Análise de sensibilidade do parâmetro $k$ no Experimento 3 (média $\pm$ desvio padrão em 5 mapas: \texttt{seeds 101--105}, $N=100$).",
         label_tex="tab:exp3_sensibilidade_k",
-        caminho_base=dir_tabelas / "tabela_exp3_sensibilidade_k",
-        alinhamento_tex="rccccccc",
+        alinhamento_tex="rcccccccc",
     )
+    (dir_tabelas / "tabela_04_exp3_sensibilidade_k.tex").write_text(tex_t4 + "\n", encoding="utf-8")
 
 
 def executar_todos_experimentos(
@@ -489,7 +712,7 @@ def executar_todos_experimentos(
         "exp3_multimapa_resumo_k": exp3_resumo,
     }
     salvar_json(consolidado, dir_dados / "resumo_experimentos.json")
-    exportar_tabelas(exp1, exp2_resumo, exp3_resumo, dir_tabelas)
+    exportar_tabelas(exp1, exp2_bruto, exp2_resumo, exp3_resumo, dir_tabelas)
 
     # 4. Figuras cientificas dos experimentos (ordem 01 a 09, nomes autoexplicativos)
     mapas_suite = [gerar_mapa(seed=s) for s in SEEDS_MULTIMAPA]
