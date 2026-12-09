@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+\centering
+\caption{Comparação direta entre BFS, DFS e Dijkstra sobre o mesmo grafo PRM no cenário base (\texttt{seed=102}, $N=100$, $k=5$).}
+\label{tab:comparacao_buscas_base}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcrrrrr}
+\toprule
+Algoritmo & Encontrou? & Vértices Visitados & Vértices no Caminho & Arestas no Caminho & Distância Total & Tempo (ms) \\
+\midrule
+BFS & Sim & 100 & 15 & 14 & 215.28 & 0.077 \\
+DFS & Sim & 39 & 30 & 29 & 273.90 & 0.050 \\
+Dijkstra & Sim & 102 & 16 & 15 & 180.75 & 0.213 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
