@@ -3,7 +3,7 @@
 from pathlib import Path
 import pytest
 
-from buscas import executar_todas_buscas
+from buscas import contar_componentes_conexos, executar_todas_buscas
 from mapa import gerar_mapa
 from prm import ID_INICIO, ID_OBJETIVO, construir_prm
 from visualizacao import (
@@ -11,6 +11,8 @@ from visualizacao import (
     plotar_comparativo_buscas,
     plotar_escalabilidade_n,
     plotar_mapa,
+    plotar_mosaico_buscas_n,
+    plotar_mosaico_prm_n,
     plotar_prm,
     plotar_sensibilidade_k,
 )
@@ -125,6 +127,29 @@ class TestVisualizacaoExperimentos:
 
         assert _eh_png_valido(arq_n)
         assert _eh_png_valido(arq_k)
+
+    def test_mosaicos_4x5_reduzidos_prm_e_buscas(self, tmp_path: Path) -> None:
+        mapas = [gerar_mapa(seed=101), gerar_mapa(seed=102)]
+        valores_n = (30, 60)
+        grade_prms = []
+        grade_buscas = []
+        for n_val in valores_n:
+            lp, lb = [], []
+            for m in mapas:
+                prm = construir_prm(m, num_amostras=n_val, k=5)
+                res = executar_todas_buscas(prm.grafo, ID_INICIO, ID_OBJETIVO)
+                lp.append((prm, res["BFS"].encontrou_caminho, contar_componentes_conexos(prm.grafo)))
+                lb.append((prm, res))
+            grade_prms.append(lp)
+            grade_buscas.append(lb)
+
+        arq_prm = tmp_path / "mosaico_prm.png"
+        arq_bus = tmp_path / "mosaico_buscas.png"
+        plotar_mosaico_prm_n(mapas, valores_n, grade_prms, k=5, caminho_arquivo=arq_prm, dpi=80)
+        plotar_mosaico_buscas_n(mapas, valores_n, grade_buscas, k=5, caminho_arquivo=arq_bus, dpi=80)
+
+        assert _eh_png_valido(arq_prm)
+        assert _eh_png_valido(arq_bus)
 
     def test_validacao_entradas_vazias(self) -> None:
         mapa = gerar_mapa(seed=102)
