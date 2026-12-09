@@ -353,6 +353,58 @@ def plotar_mapa(
     return _salvar_ou_mostrar(fig, caminho_arquivo, mostrar, dpi)
 
 
+def plotar_mosaico_mapas(
+    mapas: Sequence[Mapa],
+    caminho_arquivo: str | Path | None = None,
+    mostrar: bool = False,
+    dpi: int = 300,
+) -> Path | None:
+    """Gera um painel horizontal exibindo todos os mapas do protocolo multi-mapa lado a lado."""
+    if not mapas:
+        raise ValueError("A lista de mapas nao pode estar vazia.")
+
+    n_mapas = len(mapas)
+    fig, axes = plt.subplots(1, n_mapas, figsize=(3.9 * n_mapas, 4.7), dpi=dpi)
+    if n_mapas == 1:
+        axes = [axes]
+
+    for idx, (ax, mapa) in enumerate(zip(axes, mapas)):
+        _desenhar_base_mapa(ax, mapa, mostrar_ids_obstaculos=False)
+        _desenhar_marcadores_sg(ax, mapa, incluir_coordenadas_legenda=False)
+        ocupacao = mapa.taxa_ocupacao_aproximada() * 100.0
+        ax.set_title(
+            f"seed = {mapa.seed}\nOcupação ≈ {ocupacao:.1f}%",
+            fontsize=9.8,
+            fontweight="bold",
+            pad=8,
+        )
+        ax.set_xlabel("X", fontsize=9)
+        if idx == 0:
+            ax.set_ylabel("Y", fontsize=9)
+        else:
+            ax.set_ylabel("")
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(
+        handles,
+        labels,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.01),
+        ncol=2,
+        frameon=True,
+        facecolor="white",
+        fontsize=9,
+    )
+    fig.suptitle(
+        f"Conjunto Experimental Multi-Mapa ({n_mapas} ambientes validados por grade)",
+        fontsize=12.5,
+        fontweight="bold",
+        y=0.99,
+    )
+    fig.tight_layout(rect=(0.0, 0.08, 1.0, 0.91))
+    return _salvar_ou_mostrar(fig, caminho_arquivo, mostrar, dpi)
+
+
 def plotar_prm(
     mapa: Mapa,
     prm: ResultadoPRM,

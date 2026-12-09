@@ -15,6 +15,9 @@ build/
 # (nao versionada no GitHub para manter o repositorio leve, autoral e sem PDFs de terceiros)
 docs/
 
+# Saidas temporarias de execucoes avulsas via CLI (ex.: testes ao vivo na defesa)
+resultados/figuras/execucoes_custom/
+
 # Arquivos temporarios de compilacao LaTeX
 *.aux
 *.bbl
