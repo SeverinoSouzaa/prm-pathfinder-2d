@@ -18,7 +18,11 @@ docs/
 # Saidas temporarias de execucoes avulsas via CLI (ex.: testes ao vivo na defesa)
 resultados/figuras/execucoes_custom/
 
-# Arquivos temporarios de compilacao LaTeX
+# Arquivos de compilacao e fontes locais do relatorio LaTeX (subir apenas os PDFs finais PT e EN)
+relatorio/*
+!relatorio/.gitkeep
+!relatorio/prm-pathfinder2d-2026.2-pt.pdf
+!relatorio/prm-pathfinder2d-2026.2-en.pdf
 *.aux
 *.bbl
 *.blg
