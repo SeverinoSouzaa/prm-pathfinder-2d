@@ -115,7 +115,7 @@ Todo o núcleo algorítmico (modelagem de ambiente, detecção de colisão, graf
 
 ### 4.1 Modelagem do Ambiente e Validação por Grade (`mapa.py`)
 - **Domínio contínuo:** quadrado $[0, 100] \times [0, 100]$ com início padrão $S = (5.0, 5.0)$ e objetivo $G = (95.0, 95.0)$.
-- **Obstáculos retangulares (AABB):** por padrão são gerados $10$ obstáculos com largura e altura sorteadas em $[8.0, 22.0]$, respeitando os limites do ambiente e garantindo que nem $S$ nem $G$ fiquem bloqueados.
+- **Obstáculos retangulares (AABB):** por padrão são gerados $10$ obstáculos com largura e altura sorteadas em $[8.0, 20.0]$, respeitando os limites do ambiente e garantindo que nem $S$ nem $G$ fiquem bloqueados.
 - **Isolamento do gerador aleatório:** `gerar_mapa(seed=...)` instancia `random.Random(seed)` local, nunca contaminando o estado global de `random`.
 - **Validação de alcançabilidade:** antes de aceitar um mapa, `validar_alcancabilidade()` discretiza o ambiente em uma grade regular de resolução `1.0 × 1.0` e executa uma BFS em 4 direções (cima, baixo, esquerda, direita) a partir de $S$ até $G$. Caso o mapa seja impossível, ele é descartado e uma nova tentativa é sorteada na mesma sequência determinística, registrando o contador `tentativas_geracao`.
 
