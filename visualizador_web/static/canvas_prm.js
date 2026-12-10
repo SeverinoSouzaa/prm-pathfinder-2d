@@ -26,7 +26,7 @@
     BFS: "#2563EB",
     DFS: "#EA580C",
     Dijkstra: "#16A34A",
-    destaqueHover: "#0284C7",
+    destaqueHover: "#1E293B",
   };
 
   class PRMCanvasRenderer {
@@ -396,6 +396,7 @@
       const vertices = this.data.grafo.vertices;
       const arestas = this.data.grafo.arestas;
       const nv = vertices.length;
+      const isFinal = this.step >= this.maxStep;
 
       const visibleVertices = Math.min(nv, this.step);
       const visibleEdges = Math.max(0, this.step - nv);
@@ -405,8 +406,9 @@
         ctx.save();
         ctx.strokeStyle = PALETA.arestaPrm;
         ctx.lineWidth = 1.1;
+        const limitNormal = isFinal ? visibleEdges : visibleEdges - 1;
         ctx.beginPath();
-        for (let i = 0; i < visibleEdges - 1; i++) {
+        for (let i = 0; i < limitNormal; i++) {
           const e = arestas[i];
           const pu = this.worldToPx(this.vertexMap.get(e.u).x, this.vertexMap.get(e.u).y);
           const pv = this.worldToPx(this.vertexMap.get(e.v).x, this.vertexMap.get(e.v).y);
@@ -415,17 +417,19 @@
         }
         ctx.stroke();
 
-        // Aresta mais recente em destaque azul vibrante
-        const lastEdge = arestas[visibleEdges - 1];
-        if (lastEdge) {
-          const pu = this.worldToPx(this.vertexMap.get(lastEdge.u).x, this.vertexMap.get(lastEdge.u).y);
-          const pv = this.worldToPx(this.vertexMap.get(lastEdge.v).x, this.vertexMap.get(lastEdge.v).y);
-          ctx.strokeStyle = "#2563EB";
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.moveTo(pu.px, pu.py);
-          ctx.lineTo(pv.px, pv.py);
-          ctx.stroke();
+        // Apenas DURANTE a animação destaca a aresta recém-adicionada em grafite
+        if (!isFinal) {
+          const lastEdge = arestas[visibleEdges - 1];
+          if (lastEdge) {
+            const pu = this.worldToPx(this.vertexMap.get(lastEdge.u).x, this.vertexMap.get(lastEdge.u).y);
+            const pv = this.worldToPx(this.vertexMap.get(lastEdge.v).x, this.vertexMap.get(lastEdge.v).y);
+            ctx.strokeStyle = "#1E293B";
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(pu.px, pu.py);
+            ctx.lineTo(pv.px, pv.py);
+            ctx.stroke();
+          }
         }
         ctx.restore();
       }
@@ -433,13 +437,13 @@
       // Vértices sorteados até o passo atual
       if (this.layers.verticesPrm) {
         ctx.save();
-        const radius = nv > 250 ? 2.6 : 3.6;
+        const radius = nv > 250 ? 2.6 : 3.4;
         for (let i = 0; i < visibleVertices; i++) {
           const v = vertices[i];
           if (v.tipo !== "amostra") continue;
           const p = this.worldToPx(v.x, v.y);
-          const isLatest = this.step <= nv && i === visibleVertices - 1;
-          ctx.fillStyle = isLatest ? "#2563EB" : PALETA.verticePrm;
+          const isLatest = !isFinal && this.step <= nv && i === visibleVertices - 1;
+          ctx.fillStyle = isLatest ? "#1E293B" : PALETA.verticePrm;
           ctx.beginPath();
           ctx.arc(p.px, p.py, isLatest ? radius + 2.2 : radius, 0, Math.PI * 2);
           ctx.fill();
@@ -566,23 +570,22 @@
           }
 
           if (count >= res.ordem_visita.length && res.encontrou_caminho) {
-            const dash = nome === "DFS" ? [8, 5] : nome === "BFS" ? [14, 4] : [];
-            const width = nome === "Dijkstra" ? 3.5 : nome === "BFS" ? 2.9 : 2.5;
-            this._drawPath(ctx, res.arestas_caminho, cor, width, dash, false);
+            const width = nome === "DFS" ? 3.4 : nome === "BFS" ? 2.9 : 2.5;
+            this._drawPath(ctx, res.arestas_caminho, cor, width, [], false);
           }
         }
         return;
       }
 
-      // Estado final comparativo: desenha os 3 caminhos em ordem clara (DFS -> BFS -> Dijkstra)
+      // Estado final comparativo: linhas sólidas limpas (DFS -> BFS -> Dijkstra)
       if (b.DFS.encontrou_caminho) {
-        this._drawPath(ctx, b.DFS.arestas_caminho, PALETA.DFS, 2.7, [7, 5], false);
+        this._drawPath(ctx, b.DFS.arestas_caminho, PALETA.DFS, 3.4, [], false);
       }
       if (b.BFS.encontrou_caminho) {
-        this._drawPath(ctx, b.BFS.arestas_caminho, PALETA.BFS, 3.1, [], false);
+        this._drawPath(ctx, b.BFS.arestas_caminho, PALETA.BFS, 2.9, [], false);
       }
       if (b.Dijkstra.encontrou_caminho) {
-        this._drawPath(ctx, b.Dijkstra.arestas_caminho, PALETA.Dijkstra, 3.6, [], this.layers.rotulosCaminho);
+        this._drawPath(ctx, b.Dijkstra.arestas_caminho, PALETA.Dijkstra, 2.6, [], this.layers.rotulosCaminho);
       }
     }
 
@@ -679,7 +682,7 @@
         ctx.font = "700 10px monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        this._drawHaloText(ctx, peso.toFixed(1), mx, my, "#0369A1");
+        this._drawHaloText(ctx, peso.toFixed(1), mx, my, "#1E293B");
       }
 
       // Anel de foco no vértice

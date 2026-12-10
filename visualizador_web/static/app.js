@@ -103,7 +103,6 @@
     btnToggleBruto: document.getElementById("btn-toggle-bruto"),
     tbodyExp3: document.getElementById("tbody-exp3"),
     galleryGrid: document.getElementById("gallery-grid"),
-    qaGrid: document.getElementById("qa-grid"),
 
     lightbox: document.getElementById("lightbox"),
     lightboxImg: document.getElementById("lightbox-img"),
@@ -189,13 +188,6 @@
       renderScenarioMetrics(data);
       renderVertexInspector(0);
       renderTraceability(data);
-
-      if (!data.buscas.BFS.encontrou_caminho) {
-        showAlert(
-          `Atenção científica (Questão 18c): O mapa é válido na grade 1×1, mas o PRM atual (seed=${data.mapa.seed}, N=${data.prm.num_amostras}, k=${data.prm.k}) gerou ${data.prm.componentes_conexos} componentes conexos desconectando S e G. Experimente aumentar N ou k!`,
-          "warn"
-        );
-      }
     } catch (err) {
       showAlert(`Falha ao executar cenário: ${err.message}`, "error");
     } finally {
@@ -424,7 +416,7 @@
     if (state.mode === "comparativo") {
       if (s >= max) {
         el.lblAnimStatus.textContent =
-          "Comparativo completo: Azul = BFS (menor nº de saltos), Laranja tracejado = DFS (profundidade), Verde = Dijkstra (menor distância euclidiana).";
+          "Comparativo completo: Azul = BFS (menor nº de arestas), Laranja = DFS (profundidade), Verde = Dijkstra (menor distância euclidiana).";
       } else if (s === 0) {
         el.lblAnimStatus.textContent = "Passo 0: clique em ▶ Animar para assistir BFS, DFS e Dijkstra explorando o mesmo grafo em paralelo.";
       } else {
@@ -492,7 +484,7 @@
     state.rafId = requestAnimationFrame(animationLoop);
   }
 
-  // ---------- Aba 3 e Aba 4: Carregamento de Experimentos Oficiais ----------
+  // ---------- Aba 3: Carregamento de Experimentos Oficiais ----------
   async function carregarExperimentos() {
     try {
       const resp = await fetch("/api/experimentos");
@@ -501,7 +493,6 @@
       state.experiments = data;
       renderExperimentsTables(data);
       renderGallery(data.figuras, state.galleryFilter);
-      renderScientificQA(data);
     } catch (err) {
       el.tbodyExp1.innerHTML = `<tr><td colspan="13">Erro ao carregar experimentos: ${err.message}</td></tr>`;
     }
@@ -624,90 +615,6 @@
         el.lightbox.classList.add("open");
       });
     });
-  }
-
-  function renderScientificQA(data) {
-    const base100 = (data.exp1_mapa_base_seed102 || []).find((r) => r.N === 100) || {};
-    const exp1N50 = (data.exp1_mapa_base_seed102 || []).find((r) => r.N === 50) || {};
-    const exp1N500 = (data.exp1_mapa_base_seed102 || []).find((r) => r.N === 500) || {};
-    const k2 = (data.exp3_multimapa_resumo_k || []).find((r) => r.k === 2) || {};
-    const k20 = (data.exp3_multimapa_resumo_k || []).find((r) => r.k === 20) || {};
-
-    const questoes = [
-      {
-        id: "Questão 18a",
-        q: "Por que utilizar grafos para representar o ambiente contínuo 2D?",
-        a: "O espaço livre contínuo possui infinitos pontos possíveis. O PRM discretiza esse espaço em um grafo finito G = (V, E) de vértices livres e segmentos retos sem colisão, reduzindo o planejamento de movimento contínuo a um problema clássico de busca em grafos com complexidade polinomial.",
-        ref: "LaValle (2006), Cap. 5.6; Kavraki et al. (1996); Cormen et al. (Cap. 22).",
-      },
-      {
-        id: "Questão 18b",
-        q: "Qual a influência do número de amostras N sobre conectividade, qualidade e custo?",
-        a: `No mapa base (seed 102), aumentar N de 50 para 500 elevou |E| de ${exp1N50.arestas || 147} para ${exp1N500.arestas || 1520}, reduziu a distância ótima (Dijkstra) de ${fmt(exp1N50.dist_dijkstra, 2)} para ${fmt(exp1N500.dist_dijkstra, 2)}, mas aumentou o tempo de construção de ${fmt(exp1N50.tempo_construcao_ms, 2)} ms para ${fmt(exp1N500.tempo_construcao_ms, 2)} ms devido ao custo quadrático O(N²) da busca de k-vizinhos sem índice espacial.`,
-        ref: "Kavraki et al. (1996); Geraerts & Overmars (2004).",
-      },
-      {
-        id: "Questão 18c",
-        q: "Por que um mapa válido na grade pode não ter caminho encontrado no PRM?",
-        a: "Porque o PRM oferece completude probabilística, não determinística. Em regiões de passagem estreita (como a seed 105 com corredor de 1,97 unidades) ou bolsões isolados (seed 101 com N=100, k=5), a probabilidade de sortear amostras em linha de visada direta é baixa, deixando S e G em componentes conexos distintos até que N e/ou k cresçam.",
-        ref: "LaValle (2006), Cap. 5.6 (Narrow Passage Problem); Karaman & Frazzoli (2011).",
-      },
-      {
-        id: "Questão 18d",
-        q: "Qual a diferença prática observada entre BFS e DFS?",
-        a: `No cenário base (seed 102, N=100), a BFS expandiu em camadas via fila FIFO e encontrou um caminho de ${base100.arestas_cam_bfs || 14} arestas (distância ${fmt(base100.dist_bfs, 2)}, ${base100.visitados_bfs || 100} visitados), enquanto a DFS mergulhou em profundidade via pilha LIFO, visitando menos nós (${base100.visitados_dfs || 39}), mas produzindo um trajeto sinuoso de ${base100.arestas_cam_dfs || 29} arestas e distância ${fmt(base100.dist_dfs, 2)}.`,
-        ref: "Cormen et al. (3ª ed.), Cap. 22.2–22.3; Szwarcfiter (2018), Cap. 4.",
-      },
-      {
-        id: "Questão 18e",
-        q: "A BFS encontrou um caminho com menos arestas que a DFS?",
-        a: `Sim, em 100% das execuções bem-sucedidas dos experimentos (no cenário base: ${base100.arestas_cam_bfs || 14} arestas na BFS contra ${base100.arestas_cam_dfs || 29} na DFS; na média multi-mapa N=500: 29,3 contra 120,0). Teoricamente, a BFS garante o número mínimo de arestas em grafos não ponderados.`,
-        ref: "Teorema 22.5 de Cormen et al. (3ª ed.).",
-      },
-      {
-        id: "Questão 18f",
-        q: "A DFS sempre produz caminhos mais longos que a BFS?",
-        a: "Não necessariamente em todos os grafos possíveis, pois a DFS depende da ordem de adjacência e pode, por coincidência, escolher um ramo curto. Porém, em roadmaps espaciais 2D sem heurística, a DFS não controla profundidade nem distância e tende fortemente a gerar caminhos longos e com grande variância.",
-        ref: "Erickson (2019), Cap. 5; Szwarcfiter (2018).",
-      },
-      {
-        id: "Questão 18g",
-        q: "O menor número de arestas (BFS) equivale à menor distância euclidiana (Dijkstra)?",
-        a: `Não! No cenário base (seed 102, N=100), a BFS usou menos arestas (${base100.arestas_cam_bfs || 14} vs ${base100.arestas_cam_dijkstra || 15} do Dijkstra), mas percorreu distância ${fmt(base100.dist_bfs, 2)} contra ${fmt(base100.dist_dijkstra, 2)} do Dijkstra — economia de 34,53 unidades! Arestas longas reduzem saltos mas alongam a distância real.`,
-        ref: "Cormen et al. (3ª ed.), Cap. 24.3 (Dijkstra); Seção 25 do enunciado.",
-      },
-      {
-        id: "Questão 18h",
-        q: "Como o aumento de N e k afeta o tempo de execução e a estrutura do grafo?",
-        a: `Com k fixo em 5, o grafo mantém-se esparso (|E| ≈ 3N) e o build cresce quadraticamente com N (~11 ms em N=50 para ~187 ms em N=500). Variando k em N=100, k=2 produz ${fmt(k2.componentes, 1)} componentes e 0% de sucesso (${fmt(k2.tempo_construcao_ms, 1)} ms), enquanto k=20 eleva o sucesso para 80% (${fmt(k20.componentes, 1)} comp.) ao custo de ${fmt(k20.tempo_construcao_ms, 1)} ms (~9× mais lento) e ${fmt(k20.taxa_colisao_pct, 1)}% de colisões.`,
-        ref: "Experimentos 1, 2 e 3; Geraerts & Overmars (2004).",
-      },
-      {
-        id: "Questão 18i",
-        q: "Por que a Lista de Adjacência é a estrutura ideal para o PRM?",
-        a: "Porque o PRM com k pequeno gera um grafo esparso (|E| = O(k·|V|) ≪ |V|²). A Lista de Adjacência consome espaço linear Θ(|V| + |E|) e permite BFS/DFS em O(|V| + |E|) e Dijkstra com min-heap em O((|V| + |E|) log |V|), enquanto uma Matriz de Adjacência desperdiçaria Θ(|V|²) de memória armazenando majoritariamente zeros.",
-        ref: "Cormen et al. (3ª ed.), Cap. 22.1; Szwarcfiter (2018), Seção 2.9.",
-      },
-      {
-        id: "Questão 18j",
-        q: "Quais limitações práticas do PRM simplificado e melhorias científicas adotadas?",
-        a: "Limitações: amostragem uniforme sofre em passagens estreitas e busca k-NN ingênua custa O(N²). Melhorias adotadas com rigor: (1) verificação exata Liang-Barsky acoplada à discretização P(α) eliminando 100% dos cortes rasantes em quinas; (2) sub-seed determinística (seed + 1000) garantindo independência estatística com reprodutibilidade por seed única; (3) extensão com Dijkstra (Seção 25).",
-        ref: "LaValle (2006); Kavraki et al. (1996); Karaman & Frazzoli (2011).",
-      },
-    ];
-
-    el.qaGrid.innerHTML = questoes
-      .map(
-        (item) => `
-        <article class="qa-card">
-          <div class="qa-id">${item.id}</div>
-          <h3 class="qa-question">${item.q}</h3>
-          <p class="qa-answer">${item.a}</p>
-          <div class="qa-ref"><strong>Base teórica:</strong> ${item.ref}</div>
-        </article>
-      `
-      )
-      .join("");
   }
 
   // ---------- Eventos da Interface ----------

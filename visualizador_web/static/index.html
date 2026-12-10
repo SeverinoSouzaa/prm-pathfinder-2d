@@ -3,20 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PRM Pathfinder 2D — Visualizador Científico Interativo</title>
+  <title>Planejamento de Caminhos com Roadmap Probabilístico (PRM), BFS, DFS e Dijkstra — Mapa 2D</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <!-- Cabeçalho -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark">PRM</div>
-      <div>
-        <h1 class="brand-title">PRM Pathfinder 2D — Laboratório Interativo de Grafos</h1>
-        <p class="brand-subtitle">
-          Planejamento de Caminhos com Roadmap Probabilístico (PRM), BFS, DFS e Dijkstra — AED II
-        </p>
+      <div class="brand-logo-wrap">
+        <img src="/static/assets/logo-grafo.png" alt="Logo PRM Pathfinder 2D" class="brand-logo" />
       </div>
+      <h1 class="brand-title">
+        Planejamento de Caminhos com Roadmap Probabilístico (PRM), BFS, DFS e Dijkstra — Mapa 2d
+      </h1>
     </div>
     <div class="topbar-meta">
       <span class="pill pill-live"><span class="pill-dot"></span>Backend Python Real</span>
@@ -25,12 +24,11 @@
     </div>
   </header>
 
-  <!-- Navegação por Abas -->
+  <!-- Navegação por Abas (3 seções principais) -->
   <nav class="nav-tabs" aria-label="Seções do visualizador">
     <button class="tab-btn active" data-tab="simulador">1. Simulador &amp; Animação</button>
     <button class="tab-btn" data-tab="rastreabilidade">2. Lista de Adjacência &amp; Rastreabilidade</button>
-    <button class="tab-btn" data-tab="experimentos">3. Experimentos, Tabelas &amp; Figuras Oficiais</button>
-    <button class="tab-btn" data-tab="analise">4. Análise Científica (Questões 18a–18j)</button>
+    <button class="tab-btn" data-tab="experimentos">3. Experimentos &amp; Figuras</button>
   </nav>
 
   <main class="main-container">
@@ -45,31 +43,31 @@
         <aside class="sidebar">
           <div class="card">
             <div class="control-section">
-              <h2 class="section-label">Cenários Rápidos (5 Mapas Oficiais)</h2>
+              <h2 class="section-label">Cenários Rápidos</h2>
               <div class="preset-grid">
                 <button class="preset-btn active" data-preset-seed="102" data-preset-n="100" data-preset-k="5">
                   Seed 102 (Base)
-                  <small>Oficial • 1 comp.</small>
+                  <small>N=100, k=5 • 1 comp.</small>
                 </button>
                 <button class="preset-btn" data-preset-seed="101" data-preset-n="100" data-preset-k="5">
                   Seed 101 (Bolsão)
-                  <small>Falha N=100 • Q18c</small>
+                  <small>N=100, k=5 • 3 comp.</small>
                 </button>
                 <button class="preset-btn" data-preset-seed="103" data-preset-n="100" data-preset-k="5">
                   Seed 103
-                  <small>Multi-mapa • 100%</small>
+                  <small>N=100, k=5 • 1 comp.</small>
                 </button>
                 <button class="preset-btn" data-preset-seed="104" data-preset-n="100" data-preset-k="5">
                   Seed 104
-                  <small>Multi-mapa • 100%</small>
+                  <small>N=100, k=5 • 2 comp.</small>
                 </button>
                 <button class="preset-btn" data-preset-seed="105" data-preset-n="100" data-preset-k="5">
                   Seed 105 (Estreita)
-                  <small>Corredor 1.97 • k=5</small>
+                  <small>N=100, k=5 • 2 comp.</small>
                 </button>
                 <button class="preset-btn" data-preset-seed="105" data-preset-n="500" data-preset-k="20">
                   Seed 105 (Resolvido)
-                  <small>N=500, k=20</small>
+                  <small>N=500, k=20 • 1 comp.</small>
                 </button>
               </div>
             </div>
@@ -192,7 +190,7 @@
                   Ambiente 2D [100 × 100] — Comparativo BFS × DFS × Dijkstra
                 </h2>
                 <p class="card-desc" id="canvas-subtitle">
-                  Passe o mouse ou clique em qualquer vértice para inspecionar sua Lista de Adjacência real.
+                  Passe o mouse ou clique em qualquer vértice para inspecionar sua Lista de Adjacência.
                 </p>
               </div>
               <div class="mode-pills" role="group" aria-label="Modo de visualização">
@@ -230,7 +228,7 @@
                       <button id="btn-anim-end" class="btn btn-sm" title="Ir para o estado final">Final ⏭</button>
                     </div>
                     <div class="anim-btn-group">
-                      <label for="sel-anim-speed" style="font-size:12px;font-weight:600;color:var(--text-secondary);">
+                      <label for="sel-anim-speed" style="font-size:12px;font-weight:500;color:var(--text-secondary);">
                         Velocidade:
                       </label>
                       <select id="sel-anim-speed" style="width:auto;padding:4px 8px;font-size:12px;">
@@ -256,7 +254,7 @@
               <!-- Inspetor Interativo de Vértice -->
               <aside class="inspector-box">
                 <div>
-                  <h3 class="inspector-title">Inspetor de Vértice (Seção 11)</h3>
+                  <h3 class="inspector-title">Inspetor de Vértice</h3>
                   <p class="card-desc">Clique em um ponto no mapa para travar a inspeção.</p>
                 </div>
                 <div class="inspector-meta" id="inspector-meta">
@@ -324,13 +322,13 @@
             </div>
           </div>
 
-          <!-- Tabela Comparativa Ao Vivo (Seção 17) -->
+          <!-- Tabela Comparativa Ao Vivo -->
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Comparação Ao Vivo das Buscas (BFS × DFS × Dijkstra)</h2>
+                <h2 class="card-title">Comparação das Buscas (BFS × DFS × Dijkstra)</h2>
                 <p class="card-desc">
-                  Executado em tempo real sobre o grafo atual (Seções 12, 13, 17 e 25 do roteiro).
+                  Métricas executadas em tempo real sobre o grafo gerado.
                 </p>
               </div>
               <span class="pill" id="pill-alcancavel">Status: —</span>
@@ -365,9 +363,9 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Lista de Adjacência Completa (Formato Seção 11)</h2>
+              <h2 class="card-title">Lista de Adjacência Completa</h2>
               <p class="card-desc">
-                Padrão <code>u -&gt; (v, peso), ...</code> — grafo não direcionado ponderado pela distância euclidiana.
+                Representação <code>u -&gt; (v, peso), ...</code> — grafo não direcionado ponderado pela distância euclidiana.
               </p>
             </div>
             <input type="text" id="inp-filter-adj" placeholder="Filtrar ID (ex: 0, 17, 63)..." style="max-width:210px;" />
@@ -378,9 +376,9 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Caminhos Reconstruídos &amp; Ordem de Visita (Seções 12 e 13)</h2>
+              <h2 class="card-title">Caminhos Reconstruídos &amp; Ordem de Visita</h2>
               <p class="card-desc">
-                Auditoria completa de cada aresta somada no caminho final e sequência exata de exploração dos nós.
+                Trajetórias encontradas com peso de cada aresta e sequência completa de exploração dos vértices.
               </p>
             </div>
           </div>
@@ -390,20 +388,19 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- ABA 3: EXPERIMENTOS, TABELAS E FIGURAS OFICIAIS                     -->
+    <!-- ABA 3: EXPERIMENTOS, TABELAS E FIGURAS                              -->
     <!-- =================================================================== -->
     <section id="tab-experimentos" class="tab-panel">
       <div class="stack">
-        <!-- Tabela 2: Exp 1 -->
+        <!-- Experimento 1 -->
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Experimento 1 — Escalabilidade em N no Mapa Base Oficial (Seed 102, k = 5)</h2>
+              <h2 class="card-title">Experimento 1 — Escalabilidade em N no Mapa Base (Seed 102, k = 5)</h2>
               <p class="card-desc">
-                Variação sistemática de N ∈ {50, 100, 200, 500} conforme Seção 15 do enunciado.
+                Avaliação da densidade do grafo, tempo de construção e desempenho das buscas para N ∈ {50, 100, 200, 500}.
               </p>
             </div>
-            <span class="pill">resultados/dados/exp1_mapa_base_seed102.csv</span>
           </div>
           <div class="table-wrap">
             <table class="sci-table">
@@ -429,13 +426,13 @@
           </div>
         </div>
 
-        <!-- Tabela 3: Exp 2 Multi-Mapa -->
+        <!-- Experimento 2 Multi-Mapa -->
         <div class="card">
           <div class="card-header">
             <div>
               <h2 class="card-title">Experimento 2 — Avaliação Multi-Mapa em N (5 Mapas: Seeds 101–105, k = 5)</h2>
               <p class="card-desc">
-                Média ± Desvio Padrão sobre 5 cenários independentes (20 execuções). Distâncias agregadas apenas sobre execuções com caminho válido.
+                Média ± Desvio Padrão sobre 5 mapas independentes (20 execuções). Distâncias agregadas sobre execuções com caminho válido.
               </p>
             </div>
             <button id="btn-toggle-bruto" class="btn btn-sm">Ver 20 Execuções Individuais</button>
@@ -482,16 +479,15 @@
           </div>
         </div>
 
-        <!-- Tabela 4: Exp 3 Sensibilidade a k -->
+        <!-- Experimento 3 Sensibilidade a k -->
         <div class="card">
           <div class="card-header">
             <div>
               <h2 class="card-title">Experimento 3 — Sensibilidade ao Número de Vizinhos k (5 Mapas, N = 100)</h2>
               <p class="card-desc">
-                Transição de conectividade e custo computacional para k ∈ {2, 3, 5, 10, 20} (Kavraki et al., 1996; Geraerts &amp; Overmars, 2004).
+                Transição de conectividade, taxa de colisão e custo computacional para k ∈ {2, 3, 5, 10, 20}.
               </p>
             </div>
-            <span class="pill">resultados/dados/exp3_multimapa_sensibilidade_k_resumo.csv</span>
           </div>
           <div class="table-wrap">
             <table class="sci-table">
@@ -513,13 +509,13 @@
           </div>
         </div>
 
-        <!-- Galeria de Figuras Oficiais -->
+        <!-- Galeria de Figuras -->
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Galeria de Figuras Oficiais (300 DPI — Prontas para o Relatório LaTeX)</h2>
+              <h2 class="card-title">Galeria de Figuras dos Experimentos</h2>
               <p class="card-desc">
-                Clique em qualquer figura para abrir em tela cheia e validar detalhes visuais antes da defesa.
+                Clique em qualquer figura para abrir em tela cheia.
               </p>
             </div>
             <div class="mode-pills" id="gallery-filter-bar">
@@ -533,23 +529,6 @@
         </div>
       </div>
     </section>
-
-    <!-- =================================================================== -->
-    <!-- ABA 4: ANÁLISE CIENTÍFICA — QUESTÕES 18a–18j                        -->
-    <!-- =================================================================== -->
-    <section id="tab-analise" class="tab-panel">
-      <div class="card" style="margin-bottom:16px;">
-        <div class="card-header" style="margin-bottom:4px;">
-          <div>
-            <h2 class="card-title">Síntese Científica — Questões Obrigatórias de Análise (Seção 18, itens a–j)</h2>
-            <p class="card-desc">
-              Respostas fundamentadas nos dados experimentais reais gerados pelo pipeline e na bibliografia oficial (Cormen et al., Szwarcfiter, LaValle, Kavraki et al., Geraerts &amp; Overmars, Karaman &amp; Frazzoli).
-            </p>
-          </div>
-        </div>
-      </div>
-      <div class="qa-grid" id="qa-grid"></div>
-    </section>
   </main>
 
   <!-- Lightbox para ampliar figuras -->
@@ -559,7 +538,7 @@
         <strong id="lightbox-title" style="font-family:var(--font-mono);font-size:13px;"></strong>
         <button id="lightbox-close" class="btn btn-sm">Fechar (Esc)</button>
       </div>
-      <img id="lightbox-img" src="" alt="Figura científica ampliada" />
+      <img id="lightbox-img" src="" alt="Figura ampliada" />
     </div>
   </div>
 
