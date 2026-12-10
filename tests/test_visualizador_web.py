@@ -83,14 +83,20 @@ def test_rotas_estaticas_e_api_http(servidor_http):
     with _OPEN_DIRETO(f"{base_url}/") as resp:
         assert resp.status == 200
         html = resp.read().decode("utf-8")
-        assert "PRM Pathfinder 2D" in html
+        assert "Planejamento de Caminhos com Roadmap Probabilístico (PRM)" in html
+        assert "/static/assets/logo-grafo.png" in html
         assert "/static/canvas_prm.js" in html
 
-    # 2. Arquivos estaticos JS e CSS
+    # 2. Arquivos estaticos JS, CSS e logo personalizada
     for path in ("/static/styles.css", "/static/canvas_prm.js", "/static/app.js"):
         with _OPEN_DIRETO(f"{base_url}{path}") as resp:
             assert resp.status == 200
             assert len(resp.read()) > 500
+
+    with _OPEN_DIRETO(f"{base_url}/static/assets/logo-grafo.png") as resp:
+        assert resp.status == 200
+        assert resp.headers.get("Content-Type") == "image/png"
+        assert resp.read(8).startswith(b"\x89PNG")
 
     # 3. API /api/executar
     with _OPEN_DIRETO(f"{base_url}/api/executar?seed=102&amostras=100&k=5") as resp:
