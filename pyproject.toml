@@ -1,11 +1,14 @@
 [project]
 name = "prm-pathfinder-2d"
-version = "0.1.0"
-description = "Planejamento de caminhos 2D com Grafos, PRM simplificado, BFS, DFS e Dijkstra — AED II (UFAM/ICET)"
+version = "1.0.0"
+description = "Planejamento de caminhos 2D com Roadmap Probabilístico (PRM), Grafos Ponderados por Lista de Adjacência, BFS, DFS e Dijkstra."
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [
-    { name = "Severino Souza" },
+    { name = "Severino Alexandrino de Souza Neto" },
+    { name = "Fran Robson Martins de Souza" },
+    { name = "Raul Berger de Andrade Lima" },
+    { name = "Jenner Lucas Dos Santos Carneiro" },
 ]
 dependencies = [
     "matplotlib>=3.9",

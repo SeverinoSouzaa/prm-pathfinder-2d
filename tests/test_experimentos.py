@@ -90,12 +90,15 @@ class TestMainCLI:
             "--inicio", "10", "10",
             "--objetivo", "90", "90",
             "--mostrar-adj", "3",
+            "--mostrar-visitas",
             "--sem-figuras",
         ])
         assert codigo == 0
         saida = capsys.readouterr().out
         assert "seed=103" in saida
         assert "BFS" in saida and "DFS" in saida and "Dijkstra" in saida
+        assert "Caminhos Reconstruidos:" in saida
+        assert "Ordem Completa de Visitacao dos Vertices:" in saida
         assert "0 ->" in saida
 
     def test_main_salva_figuras_em_diretorio_customizado(self, tmp_path: Path) -> None:

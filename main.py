@@ -1,19 +1,22 @@
-"""Ponto de entrada principal (CLI) do sistema PRM Pathfinder 2D.
+"""Ponto de entrada principal (CLI) do PRM Pathfinder 2D.
 
-Executa o fluxo completo especificado na Secao 26 do TP II:
-    Gerar mapa -> Validar ambiente por grade -> Construir PRM e Grafo (Lista de Adjacencia)
-    -> Executar BFS, DFS e Dijkstra -> Reconstruir caminhos -> Exibir metricas e Visualizar.
+Executa o pipeline completo de planejamento de caminhos em ambiente continuo 2D:
+    Gerar mapa -> Validar alcancabilidade por grade -> Construir PRM e Grafo
+    (Lista de Adjacencia) -> Executar BFS, DFS e Dijkstra -> Reconstruir
+    caminhos -> Exibir metricas e Visualizar.
 
-Permite alterar em tempo real via linha de comando todos os parametros
-solicitados na defesa (Secao 23): seed, S (--inicio), G (--objetivo),
-N (--amostras), k (--k), numero de obstaculos e modo de rastreabilidade
-(--rotulos), alem do modo --experimentos que regenera todo o laboratorio.
+Permite parametrizar em tempo real via linha de comando: seed, posicao inicial S
+(--inicio), objetivo G (--objetivo), numero de amostras N (--amostras), numero
+de vizinhos k (--k), numero de obstaculos (--obstaculos), exibicao da ordem de
+visita (--mostrar-visitas), modo de rastreabilidade visual (--rotulos),
+bateria completa de experimentos (--experimentos) e painel web (--web).
 
 Exemplos de uso:
     python main.py
-    python main.py --seed 305 --amostras 200 --k 8 --inicio 10 20 --objetivo 85 90
-    python main.py --rotulos --mostrar-adj 10
+    python main.py --seed 102 --amostras 200 --k 8 --inicio 10 20 --objetivo 85 90
+    python main.py --rotulos --mostrar-adj 10 --mostrar-visitas
     python main.py --experimentos
+    python main.py --web --porta 8000
 """
 
 from __future__ import annotations
@@ -39,8 +42,8 @@ def criar_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="main.py",
         description=(
-            "Planejamento de Caminhos 2D com Grafos, PRM Simplificado, "
-            "BFS, DFS e Dijkstra — AED II (UFAM/ICET)."
+            "Planejamento de Caminhos 2D com Roadmap Probabilistico (PRM), "
+            "Grafos Ponderados por Lista de Adjacencia, BFS, DFS e Dijkstra."
         ),
     )
     parser.add_argument(
@@ -92,6 +95,11 @@ def criar_parser() -> argparse.ArgumentParser:
         help="Quantidade de vertices exibidos da Lista de Adjacencia no terminal (padrao: 6; 0 oculta).",
     )
     parser.add_argument(
+        "--mostrar-visitas",
+        action="store_true",
+        help="Imprime no terminal a ordem completa de visitacao de vertices para BFS, DFS e Dijkstra.",
+    )
+    parser.add_argument(
         "--rotulos",
         action="store_true",
         help="Inclui IDs dos vertices (v0, v17...) e pesos das arestas nos mapas de busca.",
@@ -117,6 +125,23 @@ def criar_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Executa toda a bateria dos 3 experimentos cientificos e regenera resultados/.",
     )
+    parser.add_argument(
+        "--web",
+        action="store_true",
+        help="Inicia o visualizador web interativo conectado ao backend real.",
+    )
+    parser.add_argument(
+        "--host",
+        type=str,
+        default="127.0.0.1",
+        help="Endereco de escuta do servidor web quando usado com --web (padrao: 127.0.0.1).",
+    )
+    parser.add_argument(
+        "--porta",
+        type=int,
+        default=8000,
+        help="Porta HTTP do servidor web quando usado com --web (padrao: 8000).",
+    )
     return parser
 
 
@@ -126,12 +151,13 @@ def _imprimir_resumo_execucao(
     resultados,
     componentes: int,
     limite_adj: int,
+    mostrar_visitas: bool = False,
 ) -> None:
-    """Imprime relatorio tabular claro no terminal (Secoes 11, 14 e 25)."""
+    """Imprime relatorio tabular completo da execucao no terminal."""
     g = prm.grafo
-    print("=" * 78)
-    print("  PRM PATHFINDER 2D — EXECUCAO DO PIPELINE COMPLETO (AED II)")
-    print("=" * 78)
+    print("=" * 80)
+    print("  PRM PATHFINDER 2D — PIPELINE DE PLANEJAMENTO DE CAMINHOS")
+    print("=" * 80)
     print(
         f"Ambiente : {mapa.largura:.0f}x{mapa.altura:.0f} | seed={mapa.seed} "
         f"(sub-seed PRM={prm.seed}) | obstaculos={len(mapa.obstaculos)} "
@@ -141,14 +167,21 @@ def _imprimir_resumo_execucao(
     print(
         f"PRM/Grafo: N={prm.num_amostras}, k={prm.k} | |V|={g.num_vertices} | "
         f"|E|={g.num_arestas} | grau medio={g.grau_medio():.2f} | "
-        f"componentes={componentes} | construcao={prm.tempo_construcao * 1000:.2f} ms"
+        f"densidade={g.densidade():.4f} | componentes={componentes}"
     )
-    print("-" * 78)
+    print(
+        f"Colisoes : amostras rejeitadas={prm.amostras_rejeitadas} "
+        f"({prm.taxa_rejeicao_amostras * 100:.1f}%) | "
+        f"arestas bloqueadas={prm.conexoes_bloqueadas}/{prm.conexoes_testadas} "
+        f"({prm.taxa_colisao_arestas * 100:.1f}%) | "
+        f"construcao={prm.tempo_construcao * 1000:.2f} ms"
+    )
+    print("-" * 80)
     print(
         f"{'Algoritmo':<10} {'Achou?':<8} {'Visitados':>10} {'Vert.Cam.':>10} "
         f"{'Arestas':>9} {'Distancia':>12} {'Tempo (ms)':>12}"
     )
-    print("-" * 78)
+    print("-" * 80)
     for nome in ("BFS", "DFS", "Dijkstra"):
         r = resultados[nome]
         achou = "Sim" if r.encontrou_caminho else "Nao"
@@ -159,15 +192,31 @@ def _imprimir_resumo_execucao(
             f"{r.num_vertices_caminho:>10d} {arestas_str:>9} "
             f"{dist_str:>12} {r.tempo_execucao * 1000:>12.3f}"
         )
-    print("=" * 78)
+    print("=" * 80)
+
+    print("\nCaminhos Reconstruidos:")
+    for nome in ("BFS", "DFS", "Dijkstra"):
+        r = resultados[nome]
+        if r.encontrou_caminho:
+            seq = " -> ".join(f"v{v}" for v in r.caminho)
+            print(f"  {nome:<8} ({r.num_arestas_caminho} arestas, dist={r.distancia_total:.2f}): {seq}")
+        else:
+            print(f"  {nome:<8}: nenhum caminho encontrado entre v{ID_INICIO} e v{ID_OBJETIVO}.")
+
+    if mostrar_visitas:
+        print("\nOrdem Completa de Visitacao dos Vertices:")
+        for nome in ("BFS", "DFS", "Dijkstra"):
+            r = resultados[nome]
+            seq_vis = ", ".join(f"v{v}" for v in r.ordem_visita)
+            print(f"  {nome:<8} ({r.vertices_visitados} visitados): [{seq_vis}]")
 
     if limite_adj > 0:
-        print(f"\nLista de Adjacencia (primeiros {min(limite_adj, g.num_vertices)} vertices — Secao 11):")
+        print(f"\nLista de Adjacencia (primeiros {min(limite_adj, g.num_vertices)} vertices):")
         print(g.formatar_lista_adjacencia(limite_vertices=limite_adj))
 
 
 def executar_cenario_cli(args: argparse.Namespace) -> None:
-    """Executa uma rodada unica configuravel via CLI (ideal para demonstracao na defesa)."""
+    """Executa uma rodada unica configuravel via linha de comando."""
     inicio = (float(args.inicio[0]), float(args.inicio[1]))
     objetivo = (float(args.objetivo[0]), float(args.objetivo[1]))
 
@@ -187,6 +236,7 @@ def executar_cenario_cli(args: argparse.Namespace) -> None:
         resultados=resultados,
         componentes=componentes,
         limite_adj=args.mostrar_adj,
+        mostrar_visitas=args.mostrar_visitas,
     )
 
     if not args.sem_figuras:
@@ -238,6 +288,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Funcao principal executada via linha de comando."""
     parser = criar_parser()
     args = parser.parse_args(argv)
+
+    if args.web:
+        from visualizador_web.servidor import iniciar_servidor
+
+        iniciar_servidor(host=args.host, porta=args.porta)
+        return 0
 
     if args.experimentos:
         print("Executando bateria completa de experimentos cientificos...")
