@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRM Pathfinder 2D — Visualizador Científico Interativo</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Cabeçalho -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">PRM</div>
+      <div>
+        <h1 class="brand-title">PRM Pathfinder 2D — Laboratório Interativo de Grafos</h1>
+        <p class="brand-subtitle">
+          Planejamento de Caminhos com Roadmap Probabilístico (PRM), BFS, DFS e Dijkstra — AED II
+        </p>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span class="pill pill-live"><span class="pill-dot"></span>Backend Python Real</span>
+      <span class="pill" id="pill-seed-info">Seed Mapa: 102 | Sub-seed PRM: 1102</span>
+      <span class="pill" id="pill-graph-info">|V| = 102 | |E| = 298</span>
+    </div>
+  </header>
+
+  <!-- Navegação por Abas -->
+  <nav class="nav-tabs" aria-label="Seções do visualizador">
+    <button class="tab-btn active" data-tab="simulador">1. Simulador &amp; Animação</button>
+    <button class="tab-btn" data-tab="rastreabilidade">2. Lista de Adjacência &amp; Rastreabilidade</button>
+    <button class="tab-btn" data-tab="experimentos">3. Experimentos, Tabelas &amp; Figuras Oficiais</button>
+    <button class="tab-btn" data-tab="analise">4. Análise Científica (Questões 18a–18j)</button>
+  </nav>
+
+  <main class="main-container">
+    <div id="global-alert" class="alert-box"></div>
+
+    <!-- =================================================================== -->
+    <!-- ABA 1: SIMULADOR INTERATIVO E ANIMAÇÕES                             -->
+    <!-- =================================================================== -->
+    <section id="tab-simulador" class="tab-panel active">
+      <div class="simulator-grid">
+        <!-- Painel de Controles à Esquerda -->
+        <aside class="sidebar">
+          <div class="card">
+            <div class="control-section">
+              <h2 class="section-label">Cenários Rápidos (5 Mapas Oficiais)</h2>
+              <div class="preset-grid">
+                <button class="preset-btn active" data-preset-seed="102" data-preset-n="100" data-preset-k="5">
+                  Seed 102 (Base)
+                  <small>Oficial • 1 comp.</small>
+                </button>
+                <button class="preset-btn" data-preset-seed="101" data-preset-n="100" data-preset-k="5">
+                  Seed 101 (Bolsão)
+                  <small>Falha N=100 • Q18c</small>
+                </button>
+                <button class="preset-btn" data-preset-seed="103" data-preset-n="100" data-preset-k="5">
+                  Seed 103
+                  <small>Multi-mapa • 100%</small>
+                </button>
+                <button class="preset-btn" data-preset-seed="104" data-preset-n="100" data-preset-k="5">
+                  Seed 104
+                  <small>Multi-mapa • 100%</small>
+                </button>
+                <button class="preset-btn" data-preset-seed="105" data-preset-n="100" data-preset-k="5">
+                  Seed 105 (Estreita)
+                  <small>Corredor 1.97 • k=5</small>
+                </button>
+                <button class="preset-btn" data-preset-seed="105" data-preset-n="500" data-preset-k="20">
+                  Seed 105 (Resolvido)
+                  <small>N=500, k=20</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="control-section">
+              <h2 class="section-label">Parâmetros do Mapa e PRM</h2>
+
+              <div class="field">
+                <div class="field-row">
+                  <label for="inp-seed">Seed do Mapa</label>
+                  <span class="field-value" id="val-seed">102</span>
+                </div>
+                <input type="number" id="inp-seed" value="102" min="0" max="999999" step="1" />
+                <div class="hint-box" id="hint-subseed">
+                  Sub-seed PRM automática: 102 + 1000 = 1102
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-row">
+                  <label for="inp-n">Amostras Livres (N)</label>
+                  <span class="field-value" id="val-n">100</span>
+                </div>
+                <input type="range" id="rng-n" min="10" max="500" step="10" value="100" />
+                <div class="input-row" style="margin-top:4px;">
+                  <input type="number" id="inp-n" value="100" min="0" max="1000" step="1" />
+                  <select id="sel-n-quick" aria-label="Atalhos de N">
+                    <option value="">Atalhos N</option>
+                    <option value="50">N = 50</option>
+                    <option value="100">N = 100 (Base)</option>
+                    <option value="200">N = 200</option>
+                    <option value="500">N = 500</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-row">
+                  <label for="inp-k">Vizinhos Mais Próximos (k)</label>
+                  <span class="field-value" id="val-k">5</span>
+                </div>
+                <input type="range" id="rng-k" min="1" max="25" step="1" value="5" />
+                <div class="input-row" style="margin-top:4px;">
+                  <input type="number" id="inp-k" value="5" min="0" max="50" step="1" />
+                  <select id="sel-k-quick" aria-label="Atalhos de k">
+                    <option value="">Atalhos k</option>
+                    <option value="2">k = 2</option>
+                    <option value="3">k = 3</option>
+                    <option value="5">k = 5 (Base)</option>
+                    <option value="10">k = 10</option>
+                    <option value="20">k = 20</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-row">
+                  <label for="inp-obs">Quantidade de Obstáculos</label>
+                  <span class="field-value" id="val-obs">10</span>
+                </div>
+                <input type="number" id="inp-obs" value="10" min="0" max="25" step="1" />
+              </div>
+
+              <div class="field">
+                <label>Início S (x, y) e Objetivo G (x, y)</label>
+                <div class="input-row" style="margin-top:5px;">
+                  <input type="number" id="inp-sx" value="5" min="0" max="100" step="1" title="S.x" />
+                  <input type="number" id="inp-sy" value="5" min="0" max="100" step="1" title="S.y" />
+                </div>
+                <div class="input-row" style="margin-top:6px;">
+                  <input type="number" id="inp-gx" value="95" min="0" max="100" step="1" title="G.x" />
+                  <input type="number" id="inp-gy" value="95" min="0" max="100" step="1" title="G.y" />
+                </div>
+              </div>
+
+              <button id="btn-executar" class="btn btn-primary btn-full" style="margin-top:10px;">
+                Executar Pipeline Real (Python)
+              </button>
+            </div>
+
+            <div class="control-section">
+              <h2 class="section-label">Camadas Visuais do Canvas</h2>
+              <div class="toggle-list">
+                <label class="toggle-item">
+                  <input type="checkbox" id="chk-arestas-prm" checked />
+                  <span>Mostrar arestas do PRM</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="chk-vertices-prm" checked />
+                  <span>Mostrar vértices livres</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="chk-visitados" checked />
+                  <span>Destacar vértices visitados</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="chk-rotulos-obs" checked />
+                  <span>Mostrar rótulos O1..O10</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="chk-rotulos-caminho" />
+                  <span>Rastreabilidade: IDs e pesos no caminho</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="chk-grade" checked />
+                  <span>Grade métrica (0..100)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Coluna Principal: Canvas + Animação + Métricas -->
+        <div class="workspace-col">
+          <!-- Card do Canvas -->
+          <div class="card">
+            <div class="canvas-toolbar">
+              <div>
+                <h2 class="card-title" id="canvas-title">
+                  Ambiente 2D [100 × 100] — Comparativo BFS × DFS × Dijkstra
+                </h2>
+                <p class="card-desc" id="canvas-subtitle">
+                  Passe o mouse ou clique em qualquer vértice para inspecionar sua Lista de Adjacência real.
+                </p>
+              </div>
+              <div class="mode-pills" role="group" aria-label="Modo de visualização">
+                <button class="mode-pill active" data-mode="comparativo">Comparativo (3 buscas)</button>
+                <button class="mode-pill" data-mode="BFS">BFS</button>
+                <button class="mode-pill" data-mode="DFS">DFS</button>
+                <button class="mode-pill" data-mode="Dijkstra">Dijkstra</button>
+                <button class="mode-pill" data-mode="PRM">Construção PRM</button>
+              </div>
+            </div>
+
+            <div class="canvas-stage-layout">
+              <div>
+                <div class="canvas-frame">
+                  <canvas id="prm-canvas" width="660" height="660"></canvas>
+                  <div class="canvas-legend">
+                    <span class="legend-item"><span class="swatch" style="background:#475569;"></span>Obstáculos</span>
+                    <span class="legend-item"><span class="swatch swatch-circle" style="background:#15803d;"></span>Início S (v0)</span>
+                    <span class="legend-item"><span class="swatch swatch-circle" style="background:#dc2626;"></span>Objetivo G (v1)</span>
+                    <span class="legend-item"><span class="swatch swatch-circle" style="background:#f59e0b;"></span>Visitados</span>
+                    <span class="legend-item"><span class="swatch swatch-line" style="background:#2563eb;"></span>BFS</span>
+                    <span class="legend-item"><span class="swatch swatch-line" style="background:#ea580c;"></span>DFS</span>
+                    <span class="legend-item"><span class="swatch swatch-line" style="background:#16a34a;"></span>Dijkstra</span>
+                  </div>
+                </div>
+
+                <!-- Controles de Animação Passo a Passo -->
+                <div class="anim-bar">
+                  <div class="anim-controls-row">
+                    <div class="anim-btn-group">
+                      <button id="btn-anim-play" class="btn btn-primary btn-sm">▶ Animar</button>
+                      <button id="btn-anim-reset" class="btn btn-sm" title="Voltar ao passo 0">⏮ Início</button>
+                      <button id="btn-anim-prev" class="btn btn-sm" title="Voltar 1 passo">◀ -1</button>
+                      <button id="btn-anim-next" class="btn btn-sm" title="Avançar 1 passo">+1 ▶</button>
+                      <button id="btn-anim-end" class="btn btn-sm" title="Ir para o estado final">Final ⏭</button>
+                    </div>
+                    <div class="anim-btn-group">
+                      <label for="sel-anim-speed" style="font-size:12px;font-weight:600;color:var(--text-secondary);">
+                        Velocidade:
+                      </label>
+                      <select id="sel-anim-speed" style="width:auto;padding:4px 8px;font-size:12px;">
+                        <option value="2">Lenta (2/s)</option>
+                        <option value="6">Didática (6/s)</option>
+                        <option value="15" selected>Normal (15/s)</option>
+                        <option value="40">Rápida (40/s)</option>
+                        <option value="120">Turbo (120/s)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="anim-progress-row">
+                    <span>Passo</span>
+                    <input type="range" id="rng-anim-step" min="0" max="100" value="100" />
+                    <span id="lbl-anim-step">100 / 100</span>
+                  </div>
+                  <div class="anim-status-line" id="lbl-anim-status">
+                    Estado final carregado. Escolha BFS, DFS, Dijkstra ou Construção PRM e clique em ▶ Animar.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Inspetor Interativo de Vértice -->
+              <aside class="inspector-box">
+                <div>
+                  <h3 class="inspector-title">Inspetor de Vértice (Seção 11)</h3>
+                  <p class="card-desc">Clique em um ponto no mapa para travar a inspeção.</p>
+                </div>
+                <div class="inspector-meta" id="inspector-meta">
+                  <div class="inspector-stat">
+                    <span>Vértice ID</span>
+                    <strong id="insp-id">v0 (S)</strong>
+                  </div>
+                  <div class="inspector-stat">
+                    <span>Grau</span>
+                    <strong id="insp-grau">—</strong>
+                  </div>
+                  <div class="inspector-stat">
+                    <span>Coordenada (x, y)</span>
+                    <strong id="insp-coord">—</strong>
+                  </div>
+                  <div class="inspector-stat">
+                    <span>Tipo</span>
+                    <strong id="insp-tipo">Início</strong>
+                  </div>
+                </div>
+                <div>
+                  <div class="section-label" style="margin-bottom:6px;">
+                    Vizinhos na Lista de Adjacência
+                  </div>
+                  <ul class="neighbor-list" id="insp-neighbors"></ul>
+                </div>
+                <button id="btn-unlock-vertex" class="btn btn-sm btn-full" style="display:none;">
+                  Destravar seleção (voltar ao hover)
+                </button>
+              </aside>
+            </div>
+          </div>
+
+          <!-- KPIs do Cenário Atual -->
+          <div class="kpi-grid" id="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Vértices (|V|)</div>
+              <div class="kpi-value" id="kpi-v">—</div>
+              <div class="kpi-sub" id="kpi-v-sub">N + S + G</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Arestas (|E|)</div>
+              <div class="kpi-value" id="kpi-e">—</div>
+              <div class="kpi-sub" id="kpi-e-sub">Grau médio: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Componentes Conexos</div>
+              <div class="kpi-value" id="kpi-comp">—</div>
+              <div class="kpi-sub" id="kpi-comp-sub">Densidade: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Construção PRM</div>
+              <div class="kpi-value" id="kpi-time">—</div>
+              <div class="kpi-sub" id="kpi-time-sub">Tentativas mapa: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Rejeição / Colisão</div>
+              <div class="kpi-value" id="kpi-col">—</div>
+              <div class="kpi-sub" id="kpi-col-sub">Amostras rejeitadas: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Ocupação Obstáculos</div>
+              <div class="kpi-value" id="kpi-occ">—</div>
+              <div class="kpi-sub" id="kpi-occ-sub">Grade válida: —</div>
+            </div>
+          </div>
+
+          <!-- Tabela Comparativa Ao Vivo (Seção 17) -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Comparação Ao Vivo das Buscas (BFS × DFS × Dijkstra)</h2>
+                <p class="card-desc">
+                  Executado em tempo real sobre o grafo atual (Seções 12, 13, 17 e 25 do roteiro).
+                </p>
+              </div>
+              <span class="pill" id="pill-alcancavel">Status: —</span>
+            </div>
+            <div class="table-wrap">
+              <table class="sci-table">
+                <thead>
+                  <tr>
+                    <th>Algoritmo</th>
+                    <th>Encontrou?</th>
+                    <th class="num">Visitados</th>
+                    <th class="num">Vértices Caminho</th>
+                    <th class="num">Arestas (Saltos)</th>
+                    <th class="num">Distância Euclidiana</th>
+                    <th class="num">Tempo (ms)</th>
+                    <th>Critério de Otimização</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-live-buscas"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 2: RASTREABILIDADE (LISTA DE ADJACÊNCIA & ORDEM DE VISITA)      -->
+    <!-- =================================================================== -->
+    <section id="tab-rastreabilidade" class="tab-panel">
+      <div class="trace-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Lista de Adjacência Completa (Formato Seção 11)</h2>
+              <p class="card-desc">
+                Padrão <code>u -&gt; (v, peso), ...</code> — grafo não direcionado ponderado pela distância euclidiana.
+              </p>
+            </div>
+            <input type="text" id="inp-filter-adj" placeholder="Filtrar ID (ex: 0, 17, 63)..." style="max-width:210px;" />
+          </div>
+          <div class="mono-scroll-box" id="box-adj-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Caminhos Reconstruídos &amp; Ordem de Visita (Seções 12 e 13)</h2>
+              <p class="card-desc">
+                Auditoria completa de cada aresta somada no caminho final e sequência exata de exploração dos nós.
+              </p>
+            </div>
+          </div>
+          <div id="box-paths-trace"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 3: EXPERIMENTOS, TABELAS E FIGURAS OFICIAIS                     -->
+    <!-- =================================================================== -->
+    <section id="tab-experimentos" class="tab-panel">
+      <div class="stack">
+        <!-- Tabela 2: Exp 1 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Experimento 1 — Escalabilidade em N no Mapa Base Oficial (Seed 102, k = 5)</h2>
+              <p class="card-desc">
+                Variação sistemática de N ∈ {50, 100, 200, 500} conforme Seção 15 do enunciado.
+              </p>
+            </div>
+            <span class="pill">resultados/dados/exp1_mapa_base_seed102.csv</span>
+          </div>
+          <div class="table-wrap">
+            <table class="sci-table">
+              <thead>
+                <tr>
+                  <th class="num">N</th>
+                  <th class="num">|V|</th>
+                  <th class="num">|E|</th>
+                  <th class="num">Grau Méd.</th>
+                  <th class="num">Comp.</th>
+                  <th class="num">Colisão %</th>
+                  <th class="num">Build (ms)</th>
+                  <th class="num">Vis. BFS</th>
+                  <th class="num">Dist. BFS</th>
+                  <th class="num">Vis. DFS</th>
+                  <th class="num">Dist. DFS</th>
+                  <th class="num">Vis. Dijk.</th>
+                  <th class="num">Dist. Dijk.</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-exp1"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tabela 3: Exp 2 Multi-Mapa -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Experimento 2 — Avaliação Multi-Mapa em N (5 Mapas: Seeds 101–105, k = 5)</h2>
+              <p class="card-desc">
+                Média ± Desvio Padrão sobre 5 cenários independentes (20 execuções). Distâncias agregadas apenas sobre execuções com caminho válido.
+              </p>
+            </div>
+            <button id="btn-toggle-bruto" class="btn btn-sm">Ver 20 Execuções Individuais</button>
+          </div>
+          <div class="table-wrap">
+            <table class="sci-table">
+              <thead>
+                <tr>
+                  <th class="num">N</th>
+                  <th class="num">Sucesso</th>
+                  <th class="num">|E| (Média ± DP)</th>
+                  <th class="num">Comp. (Média ± DP)</th>
+                  <th class="num">Colisão %</th>
+                  <th class="num">Build (ms)</th>
+                  <th class="num">Dist. BFS</th>
+                  <th class="num">Dist. DFS</th>
+                  <th class="num">Dist. Dijkstra</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-exp2"></tbody>
+            </table>
+          </div>
+
+          <div id="wrap-exp2-bruto" style="display:none;margin-top:14px;">
+            <h3 class="section-label">Detalhamento das 20 Execuções (5 Mapas × 4 Valores de N)</h3>
+            <div class="table-wrap">
+              <table class="sci-table">
+                <thead>
+                  <tr>
+                    <th class="num">Seed</th>
+                    <th class="num">N</th>
+                    <th class="num">|E|</th>
+                    <th class="num">Comp.</th>
+                    <th>Status</th>
+                    <th class="num">Build (ms)</th>
+                    <th class="num">Dist. BFS</th>
+                    <th class="num">Dist. DFS</th>
+                    <th class="num">Dist. Dijkstra</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-exp2-bruto"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela 4: Exp 3 Sensibilidade a k -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Experimento 3 — Sensibilidade ao Número de Vizinhos k (5 Mapas, N = 100)</h2>
+              <p class="card-desc">
+                Transição de conectividade e custo computacional para k ∈ {2, 3, 5, 10, 20} (Kavraki et al., 1996; Geraerts &amp; Overmars, 2004).
+              </p>
+            </div>
+            <span class="pill">resultados/dados/exp3_multimapa_sensibilidade_k_resumo.csv</span>
+          </div>
+          <div class="table-wrap">
+            <table class="sci-table">
+              <thead>
+                <tr>
+                  <th class="num">k</th>
+                  <th class="num">Sucesso</th>
+                  <th class="num">|E| (Média ± DP)</th>
+                  <th class="num">Grau Médio</th>
+                  <th class="num">Comp. Conexos</th>
+                  <th class="num">Colisão %</th>
+                  <th class="num">Build (ms)</th>
+                  <th class="num">Dist. BFS</th>
+                  <th class="num">Dist. Dijkstra</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-exp3"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Galeria de Figuras Oficiais -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Galeria de Figuras Oficiais (300 DPI — Prontas para o Relatório LaTeX)</h2>
+              <p class="card-desc">
+                Clique em qualquer figura para abrir em tela cheia e validar detalhes visuais antes da defesa.
+              </p>
+            </div>
+            <div class="mode-pills" id="gallery-filter-bar">
+              <button class="mode-pill active" data-fig-group="todos">Todas</button>
+              <button class="mode-pill" data-fig-group="cenario_base">Cenário Base (6)</button>
+              <button class="mode-pill" data-fig-group="rastreabilidade">Rastreabilidade (3)</button>
+              <button class="mode-pill" data-fig-group="experimentos">Experimentos (9)</button>
+            </div>
+          </div>
+          <div class="gallery-grid" id="gallery-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 4: ANÁLISE CIENTÍFICA — QUESTÕES 18a–18j                        -->
+    <!-- =================================================================== -->
+    <section id="tab-analise" class="tab-panel">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header" style="margin-bottom:4px;">
+          <div>
+            <h2 class="card-title">Síntese Científica — Questões Obrigatórias de Análise (Seção 18, itens a–j)</h2>
+            <p class="card-desc">
+              Respostas fundamentadas nos dados experimentais reais gerados pelo pipeline e na bibliografia oficial (Cormen et al., Szwarcfiter, LaValle, Kavraki et al., Geraerts &amp; Overmars, Karaman &amp; Frazzoli).
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="qa-grid" id="qa-grid"></div>
+    </section>
+  </main>
+
+  <!-- Lightbox para ampliar figuras -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Visualização ampliada">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <strong id="lightbox-title" style="font-family:var(--font-mono);font-size:13px;"></strong>
+        <button id="lightbox-close" class="btn btn-sm">Fechar (Esc)</button>
+      </div>
+      <img id="lightbox-img" src="" alt="Figura científica ampliada" />
+    </div>
+  </div>
+
+  <script src="/static/canvas_prm.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
